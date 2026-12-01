@@ -86,6 +86,10 @@
         description: "Anyone with this affliction has -1 reflexes, wears off after 1 turn.",
         statEffects: [{ stat: "reflexes", bonus: "-1", perStack: true }]
       },
+      "succubus blessing": {
+        name: "Succubus Blessing",
+        description: "Applied when struck by a weapon imbued with the Enchantress' Amulet. This weapon inflicts lifesteal equal to half of the damage done after damage resistance rounded up."
+      },
       "creeping death": {
         name: "Creeping Death",
         description: "Inflicts 1/s necrotic damage until the disease is cleansed. Additional instances have a cumulative effect."

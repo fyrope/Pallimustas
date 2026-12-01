@@ -110,6 +110,19 @@
       );
     }
 
+    function isValidWeaponImbuementConfiguration(item) {
+      const imbuement = item?.weaponImbuement;
+      return Boolean(
+        imbuement &&
+        Array.isArray(imbuement.afflictionEffects) &&
+        imbuement.afflictionEffects.length > 0 &&
+        imbuement.afflictionEffects.every(isValidWeaponAfflictionEffect) &&
+        (imbuement.maxWeapons === undefined ||
+          (Number.isSafeInteger(imbuement.maxWeapons) && imbuement.maxWeapons > 0)) &&
+        (imbuement.requiresEquipped === undefined || typeof imbuement.requiresEquipped === "boolean")
+      );
+    }
+
     function isValidAttackConfiguration(character, item, attack) {
       const stats = attack.stats === undefined ? [attack.stat] : attack.stats;
       return Array.isArray(stats) && stats.length > 0 &&

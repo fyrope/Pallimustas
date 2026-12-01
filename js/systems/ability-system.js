@@ -5,6 +5,31 @@
       if (!configuredAbility) return;
       const ability = selectedAbilityFor(character, configuredAbility);
       if (isPassiveConfiguration(ability) && !abilityHasAnyTag(ability, ["Summon", "Familiar"])) return;
+      const equippedHealingOverTime = (character.equipment || []).find((item) =>
+        ability.healingEffect &&
+        item.healingOverTime &&
+        state.characters[character.id].equippedEquipment?.includes(item.id) &&
+        abilityHasAnyTag(ability, Array.isArray(item.healingOverTime.abilityTags)
+          ? item.healingOverTime.abilityTags
+          : ["Healing"])
+      );
+      if (equippedHealingOverTime) {
+        const effect = equippedHealingOverTime.healingOverTime;
+        if (
+          !Number.isSafeInteger(effect.amountPerTurn) ||
+          effect.amountPerTurn <= 0 ||
+          !Number.isSafeInteger(effect.duration) ||
+          effect.duration <= 0 ||
+          (effect.abilityTags !== undefined &&
+            (!Array.isArray(effect.abilityTags) ||
+              !effect.abilityTags.length ||
+              !effect.abilityTags.every((tag) => typeof tag === "string" && tag.trim())))
+        ) {
+          console.error(`Invalid healing-over-time configuration for ${equippedHealingOverTime.name}.`, effect);
+          notify(`${equippedHealingOverTime.name} has an invalid healing-over-time configuration. Check the code.`);
+          return;
+        }
+      }
       if (ability.crystalSummon && (
         !Number.isSafeInteger(ability.crystalSummon.max) ||
         ability.crystalSummon.max < 1 ||
@@ -227,6 +252,7 @@
         targetProgress.shields.push({ id: `shield-${character.id}-${configuredAbility.id}`, abilityId: configuredAbility.id, name: ability.name, targetCharacterId: targetId });
       }
       let healingSummary = "";
+      let healingOverTimeSummary = "";
       if (ability.healingEffect) {
         const healing = ability.healingEffect;
         const rawBase = character.stats[healing.stat || "magic"];
@@ -251,21 +277,24 @@
           notify(`${ability.name} has an invalid enhanced healing formula.`);
           return false;
         }
-        let rolledHealing = enhancedFormula.flat;
-        for (const [sides, count] of enhancedFormula.dice) {
-          for (let index = 0; index < count; index += 1) {
-            const result = Math.floor(Math.random() * sides) + 1;
-            rolledHealing += result;
-          }
-        }
         const targetId = healing.selectTarget === true ? healingTargetId : character.id;
         const target = characterById(targetId);
-        const targetResources = state.characters[targetId].resources;
-        const previousHealth = targetResources.health;
-        const healedAmount = Math.max(0, Math.floor(rolledHealing));
-        targetResources.health = Math.min(getResourceMaximum(target, "health"), previousHealth + healedAmount);
-        const actualHealing = targetResources.health - previousHealth;
-        healingSummary = `${target.name} healed for ${actualHealing} HP (roll: ${formatDiceFormula(enhancedFormula)} = ${Math.floor(rolledHealing)}).`;
+        healingSummary = `Roll ${formatDiceFormula(enhancedFormula)} to heal ${target.name}; adjust their HP manually.`;
+        if (equippedHealingOverTime) {
+          const effect = equippedHealingOverTime.healingOverTime;
+          const targetProgress = state.characters[targetId];
+          targetProgress.healingOverTime ??= [];
+          state.healingOverTimeSequence = (state.healingOverTimeSequence || 0) + 1;
+          targetProgress.healingOverTime.push({
+            id: `healing-over-time-${state.healingOverTimeSequence}`,
+            sourceCharacterId: character.id,
+            sourceAbilityId: configuredAbility.id,
+            sourceItemId: equippedHealingOverTime.id,
+            amountPerTurn: effect.amountPerTurn,
+            remainingTurns: effect.duration
+          });
+          healingOverTimeSummary = ` ${target.name} gains +${effect.amountPerTurn} HP per turn for ${effect.duration} turns.`;
+        }
       }
 
       const resourceChanges = [];
@@ -383,7 +412,7 @@
       }
       saveCampaign();
       render();
-      notify(`${ability.name} ${toggleable ? "activated" : "used"}${ability.duration && !toggleable ? ` for ${ability.duration} turns` : ""} — ${character.name}'s resources updated.${healingSummary ? ` ${healingSummary}` : ""}${deactivatedAbilities.length ? ` Active abilities turned off: ${deactivatedAbilities.join(", ")}.` : ""}`);
+      notify(`${ability.name} ${toggleable ? "activated" : "used"}${ability.duration && !toggleable ? ` for ${ability.duration} turns` : ""} — ${character.name}'s resources updated.${healingSummary ? ` ${healingSummary}` : ""}${healingOverTimeSummary}${deactivatedAbilities.length ? ` Active abilities turned off: ${deactivatedAbilities.join(", ")}.` : ""}`);
       return true;
     }
 

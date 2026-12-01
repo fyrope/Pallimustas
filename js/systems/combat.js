@@ -1,19 +1,19 @@
     function applyWeaponAfflictionEffects(character, item, selectedTargetId) {
-      const effects = item.afflictionEffects || [];
-      const invalidEffect = effects.find((effect) => !isValidWeaponAfflictionEffect(effect));
-      if (invalidEffect) {
-        console.error(`Invalid weapon affliction configured for ${item.name}.`, invalidEffect);
+      const configurations = weaponAfflictionConfigurations(character, item);
+      const invalidConfiguration = configurations.find(({ effect }) => !isValidWeaponAfflictionEffect(effect));
+      if (invalidConfiguration) {
+        console.error(`Invalid weapon affliction configured for ${item.name}.`, invalidConfiguration.effect);
         notify(`${item.name} has an invalid affliction configuration. Check the code.`);
         return null;
       }
-      if (effects.some((effect) => ["selected", "wielder-and-selected"].includes(effect.target)) &&
+      if (configurations.some(({ effect }) => ["selected", "wielder-and-selected"].includes(effect.target)) &&
           !characterById(selectedTargetId)) {
         notify(`Choose a valid party target for ${item.name}.`);
         return null;
       }
 
       const appliedAfflictions = [];
-      for (const effect of effects) {
+      for (const { effect, sourceId, sourceName } of configurations) {
         const recipients = effect.target === "wielder"
           ? [character.id]
           : effect.target === "selected"
@@ -22,7 +22,7 @@
         for (const recipientId of recipients) {
           applyConfiguredAfflictionEffect(
             character,
-            item,
+            { id: sourceId, name: sourceName },
             { ...effect, target: "self" },
             recipientId,
             effect.stacks || 1
@@ -96,6 +96,7 @@
       progress.resources.mana = Math.min(character.resources.mana, progress.resources.mana + Math.round(effectiveRecovery(character, "manaRecovery")));
       progress.resources.stamina = Math.min(getResourceMaximum(character, "stamina"), progress.resources.stamina + effectiveRecovery(character, "staminaRecovery"));
       recoverFromAfflictions(character);
+      recoverFromHealingOverTime(character);
       const deactivatedAbilities = [];
       for (const ability of allCharacterAbilities(character)) {
         for (const configuration of [ability, ...(ability.variants || [])]) {

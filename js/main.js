@@ -28,6 +28,7 @@
         activeStatEffects: [],
         activeAfflictions: [],
         afflictionSequence: 0,
+        healingOverTimeSequence: 0,
         crystalSequence: 0,
         summonSequence: 0,
         equipmentAttackLog: [],
@@ -51,12 +52,14 @@
             summons: [],
             burningOrbs: [],
             shields: [],
+            healingOverTime: [],
             boostUses: 0,
             boostedAbilityUses: {},
             adjacentAlly: false,
             abilityUsesThisTurn: Object.fromEntries(allCharacterAbilities(character).map((ability) => [ability.id, 0])),
             afflictionApplicationsThisTurn: {},
-            equippedEquipment: []
+            equippedEquipment: [],
+            weaponImbuements: []
           }
         ]))
       };
@@ -67,6 +70,8 @@
       const initial = createInitialCampaign();
       if (!parsed || typeof parsed !== "object") return initial;
       // Merge saved progress with today's character/ability setup, ignoring removed entries.
+      const seenWeaponImbuements = new Set();
+      const sourceWeaponCounts = new Map();
       for (const character of CHARACTERS) {
         const savedCharacter = parsed.characters?.[character.id];
         if (character.id === "Lizzie" && Number.isInteger(savedCharacter?.shadowShadeCount)) {
@@ -87,6 +92,30 @@
           initial.characters[character.id].equippedEquipment = [...new Set(
             savedCharacter.equippedEquipment.filter((itemId) => configuredItemIds.has(itemId))
           )];
+        }
+        if (Array.isArray(savedCharacter?.weaponImbuements)) {
+          initial.characters[character.id].weaponImbuements = savedCharacter.weaponImbuements.flatMap((entry) => {
+            const sourceCharacter = characterById(entry?.sourceCharacterId || character.id);
+            const source = sourceCharacter && getWeaponImbuementSource(sourceCharacter, entry?.sourceItemId);
+            const weapon = (character.equipment || []).find((item) =>
+              item.id === entry?.weaponId && item.type === "weapon"
+            );
+            if (!source || !weapon) return [];
+            const id = weaponImbuementId(sourceCharacter.id, source.id, character.id, weapon.id);
+            if (seenWeaponImbuements.has(id)) return [];
+            const sourceKey = JSON.stringify([sourceCharacter.id, source.id]);
+            const count = sourceWeaponCounts.get(sourceKey) || 0;
+            const maximum = source.weaponImbuement.maxWeapons;
+            if (maximum !== undefined && count >= maximum) return [];
+            seenWeaponImbuements.add(id);
+            sourceWeaponCounts.set(sourceKey, count + 1);
+            return [{
+              id,
+              sourceCharacterId: sourceCharacter.id,
+              sourceItemId: source.id,
+              weaponId: weapon.id
+            }];
+          });
         }
         if (savedCharacter?.cooldowns) {
           for (const key of abilityConfigurationKeys(character)) {
@@ -203,6 +232,9 @@
         highestAfflictionSequence,
         initial.activeAfflictions.length
       );
+      if (Number.isSafeInteger(parsed.healingOverTimeSequence) && parsed.healingOverTimeSequence >= 0) {
+        initial.healingOverTimeSequence = parsed.healingOverTimeSequence;
+      }
       if (Number.isSafeInteger(parsed.crystalSequence) && parsed.crystalSequence >= 0) {
         initial.crystalSequence = parsed.crystalSequence;
       }
@@ -261,6 +293,40 @@
           CHARACTERS.some((source) => allCharacterAbilities(source).some((ability) => ability.id === entry.abilityId && ability.shieldTarget)) &&
           CHARACTERS.some((target) => target.id === entry.targetCharacterId)
         ).map((entry) => ({ id: entry.id, abilityId: entry.abilityId, name: entry.name.slice(0, 100), targetCharacterId: entry.targetCharacterId })) : [];
+        progress.healingOverTime = Array.isArray(saved.healingOverTime) ? saved.healingOverTime.flatMap((entry) => {
+          const sourceCharacter = characterById(entry?.sourceCharacterId);
+          const sourceAbility = sourceCharacter && allCharacterAbilities(sourceCharacter)
+            .find((ability) => ability.id === entry.sourceAbilityId);
+          const sourceItem = sourceCharacter?.equipment?.find((item) => item.id === entry.sourceItemId);
+          const effect = sourceItem?.healingOverTime;
+          if (
+            typeof entry?.id !== "string" ||
+            !sourceAbility ||
+            !sourceAbility.healingEffect ||
+            !abilityHasAnyTag(sourceAbility, ["Healing"]) ||
+            !Number.isSafeInteger(entry.amountPerTurn) ||
+            entry.amountPerTurn < 1 ||
+            !Number.isSafeInteger(entry.remainingTurns) ||
+            entry.remainingTurns < 1 ||
+            !effect ||
+            !Number.isSafeInteger(effect.amountPerTurn) ||
+            effect.amountPerTurn < 1 ||
+            !Number.isSafeInteger(effect.duration) ||
+            effect.duration < 1 ||
+            entry.amountPerTurn !== effect.amountPerTurn ||
+            entry.remainingTurns > effect.duration
+          ) return [];
+          const match = /^healing-over-time-(\d+)$/.exec(entry.id);
+          if (match) initial.healingOverTimeSequence = Math.max(initial.healingOverTimeSequence, Number(match[1]));
+          return [{
+            id: entry.id,
+            sourceCharacterId: entry.sourceCharacterId,
+            sourceAbilityId: entry.sourceAbilityId,
+            sourceItemId: entry.sourceItemId,
+            amountPerTurn: entry.amountPerTurn,
+            remainingTurns: entry.remainingTurns
+          }];
+        }) : [];
         progress.boostUses = Number.isSafeInteger(saved.boostUses) ? Math.max(0, Math.min(2, saved.boostUses)) : 0;
         progress.boostedAbilityUses = saved.boostedAbilityUses && typeof saved.boostedAbilityUses === "object" ? Object.fromEntries(Object.entries(saved.boostedAbilityUses).filter(([id, count]) => allCharacterAbilities(character).some((ability) => [ability, ...(ability.variants || [])].some((configuration) => configuration.id === id && abilityHasAnyTag(ability, ["Boostable"], configuration))) && Number.isSafeInteger(count) && count > 0).map(([id, count]) => [id, Math.min(count, 2)])) : {};
         progress.adjacentAlly = saved.adjacentAlly === true;
@@ -485,6 +551,17 @@ function removeShield(shieldId) {
   progress.shields = (progress.shields || []).filter((entry) => entry.id !== shieldId);
   saveCampaign(); render();
 }
+function removeHealingOverTime(characterId, effectId) {
+  const character = characterById(characterId);
+  if (!character) return;
+  const progress = state.characters[characterId];
+  const effects = progress.healingOverTime || [];
+  progress.healingOverTime = effects.filter((entry) => entry.id !== effectId);
+  if (progress.healingOverTime.length === effects.length) return;
+  saveCampaign();
+  render();
+  notify(`Removed one healing-over-time effect from ${character.name}.`);
+}
 function toggleDarknessEmbrace() {
   const progress = state.characters["Izaak"];
   if (!progress) return;
@@ -578,12 +655,15 @@ function attackWithBurningOrb(orbId) {
           abilityUsesThisTurn: Object.fromEntries(allCharacterAbilities(character).map((ability) => [ability.id, 0])),
           afflictionApplicationsThisTurn: {},
           equippedEquipment: [...(state.characters[character.id].equippedEquipment || [])],
-          summons: [], burningOrbs: [], shields: [], boostUses: 0, boostedAbilityUses: {}, adjacentAlly: false
+          weaponImbuements: [...(state.characters[character.id].weaponImbuements || [])],
+          summons: [], burningOrbs: [], shields: [], healingOverTime: [],
+          boostUses: 0, boostedAbilityUses: {}, adjacentAlly: false
         };
       }
       state.activeStatEffects = [];
       state.activeAfflictions = [];
       state.afflictionSequence = 0;
+      state.healingOverTimeSequence = 0;
       state.crystalSequence = 0;
       state.summonSequence = 0;
       state.equipmentAttackLog = [];
@@ -595,7 +675,7 @@ function attackWithBurningOrb(orbId) {
       state.absentCharacterIds = [];
       saveCampaign();
       render();
-      notify("Session reset. Resources, ability uses, active abilities, stat effects, afflictions, Mana Tide, and turn order are back at their defaults.");
+      notify("Session reset. Resources, ability uses, active abilities, stat effects, afflictions, healing-over-time effects, Mana Tide, and turn order are back at their defaults. Weapon imbuements remain on their weapons.");
     }
 
     function setSyncStatus(message, isError = false) {
@@ -635,6 +715,7 @@ function attackWithBurningOrb(orbId) {
         activeStatEffects: state.activeStatEffects,
         activeAfflictions: state.activeAfflictions,
         afflictionSequence: state.afflictionSequence,
+        healingOverTimeSequence: state.healingOverTimeSequence,
         equipmentAttackLog: state.equipmentAttackLog,
         summonSequence: state.summonSequence,
         manaTide: state.manaTide,
@@ -748,12 +829,38 @@ function attackWithBurningOrb(orbId) {
       if (orbAttack) { attackWithBurningOrb(orbAttack.dataset.burningOrbAttack); return; }
       const shieldRemove = target.closest("[data-remove-shield]");
       if (shieldRemove) { removeShield(shieldRemove.dataset.removeShield); return; }
+      const healingOverTimeRemove = target.closest("[data-remove-healing-over-time]");
+      if (healingOverTimeRemove) {
+        removeHealingOverTime(
+          healingOverTimeRemove.dataset.healingTarget,
+          healingOverTimeRemove.dataset.removeHealingOverTime
+        );
+        return;
+      }
       const proximityToggle = target.closest("[data-proximity-toggle]");
       if (proximityToggle) { toggleDarknessEmbrace(); return; }
 
       const equipmentToggle = target.closest("[data-equipment-toggle]");
       if (equipmentToggle) {
         toggleEquipment(equipmentToggle.dataset.equipmentToggle);
+        return;
+      }
+
+      const weaponImbuement = target.closest("[data-imbue-source]");
+      if (weaponImbuement) {
+        const selectedWeapon = weaponImbuement.closest(".weapon-imbuement-controls")
+          ?.querySelector("[data-imbue-weapon]")?.selectedOptions?.[0];
+        applyWeaponImbuement(
+          weaponImbuement.dataset.imbueSource,
+          selectedWeapon?.dataset.imbueOwner,
+          selectedWeapon?.value
+        );
+        return;
+      }
+
+      const removeWeaponImbuementButton = target.closest("[data-remove-weapon-imbuement]");
+      if (removeWeaponImbuementButton) {
+        removeWeaponImbuement(removeWeaponImbuementButton.dataset.removeWeaponImbuement);
         return;
       }
 

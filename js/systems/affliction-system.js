@@ -50,6 +50,29 @@
       }
     }
 
+    function recoverFromHealingOverTime(character) {
+      const progress = state.characters[character.id];
+      const effects = Array.isArray(progress.healingOverTime) ? progress.healingOverTime : [];
+      progress.healingOverTime = effects.flatMap((effect) => {
+        if (
+          !effect ||
+          !Number.isSafeInteger(effect.amountPerTurn) ||
+          effect.amountPerTurn < 1 ||
+          !Number.isSafeInteger(effect.remainingTurns) ||
+          effect.remainingTurns < 1
+        ) {
+          console.error(`Invalid healing-over-time effect for ${character.name}.`, effect);
+          return [];
+        }
+        progress.resources.health = Math.min(
+          getResourceMaximum(character, "health"),
+          progress.resources.health + effect.amountPerTurn
+        );
+        const remainingTurns = effect.remainingTurns - 1;
+        return remainingTurns > 0 ? [{ ...effect, remainingTurns }] : [];
+      });
+    }
+
     function applyAffliction(characterId, afflictionId, stacks, duration, source) {
       afflictionId = String(afflictionId || "").trim().toLowerCase();
       if (!characterById(characterId) || !Object.hasOwn(AFFLICTION_GLOSSARY, afflictionId)) return;

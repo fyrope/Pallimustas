@@ -3,7 +3,7 @@
       root.innerHTML = `<div class="modal-backdrop" data-dismiss-modal>
         <section class="modal" role="dialog" aria-modal="true" aria-labelledby="reset-title">
           <h2 id="reset-title">Reset this session?</h2>
-          <p>All players’ resources, ability uses, cooldowns, toggle abilities, active stat effects, buffs, afflictions, and Mana Tide progress will return to their starting values. The turn counter will also reset. This cannot be undone.</p>
+          <p>All players' resources, ability uses, cooldowns, toggle abilities, active stat effects, buffs, afflictions, healing-over-time effects, and Mana Tide progress will return to their starting values. The turn counter will also reset. Weapon imbuements stay on their weapons. This cannot be undone.</p>
           <div class="modal-actions"><button class="button" data-action="cancel-reset">Keep playing</button><button class="button primary" data-action="reset">Reset session</button></div>
         </section></div>`;
       root.querySelector("[data-action='cancel-reset']").focus();

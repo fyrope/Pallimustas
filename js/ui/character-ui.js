@@ -98,13 +98,63 @@
       const rows = entries
         .filter((entry) => entry && typeof entry.name === "string")
         .map((entry) => `<div class="ability-row equipment-row">
-          <div><div class="ability-name">${escapeHtml(entry.name)}</div>${entry.description ? `<div class="ability-description">${escapeHtml(entry.description)}</div>` : ""}</div>
+          <div><div class="ability-name">${escapeHtml(entry.name)}</div>${entry.description ? `<div class="ability-description">${escapeHtml(entry.description)}</div>` : ""}${field === "inventory" ? renderWeaponImbuementControls(character, entry) : ""}</div>
         </div>`)
         .join("");
       return `<section class="ability-section">
         <div class="ability-heading"><div class="section-title">${escapeHtml(title)}</div><div class="section-helper">${entries.length} configured</div></div>
         <div class="ability-group"><div class="ability-list">${rows || `<div class="empty-note">No ${escapeHtml(title.toLowerCase())} configured for this character yet.</div>`}</div></div>
       </section>`;
+    }
+
+    function renderWeaponImbuementControls(character, source, equipped = false) {
+      if (!source.weaponImbuement) return "";
+      if (!isValidWeaponImbuementConfiguration(source)) {
+        return '<div class="section-helper">Invalid weapon imbuement configuration. Check the code.</div>';
+      }
+
+      const currentImbuements = getSourceWeaponImbuements(character.id, source.id);
+      const maximum = source.weaponImbuement.maxWeapons;
+      const count = currentImbuements.length;
+      const availableWeapons = CHARACTERS.flatMap((weaponOwner) =>
+        (weaponOwner.equipment || [])
+          .filter((weapon) =>
+            weapon.type === "weapon" &&
+            !currentImbuements.some((entry) =>
+              entry.weaponOwnerId === weaponOwner.id && entry.weaponId === weapon.id
+            ) &&
+            !weaponAlreadyHasImbuementEffect(weaponOwner, weapon, source)
+          )
+          .map((weapon) => ({ weaponOwner, weapon }))
+      );
+      const requiresEquipped = source.weaponImbuement.requiresEquipped === true;
+      const sourceReady = !requiresEquipped || equipped;
+      const status = maximum === undefined ? `${count} weapon${count === 1 ? "" : "s"} imbued` : `${count}/${maximum} weapons imbued`;
+      let action = "";
+      if (!sourceReady) {
+        action = '<span class="section-helper">Equip this item before imbuing a weapon.</span>';
+      } else if (maximum !== undefined && count >= maximum) {
+        action = '<span class="section-helper">Imbuement limit reached.</span>';
+      } else if (!availableWeapons.length) {
+        action = '<span class="section-helper">No unimbued weapons available.</span>';
+      } else {
+        action = `<select class="variant-select" data-imbue-weapon aria-label="${escapeHtml(source.name)} weapon to imbue">${availableWeapons.map(({ weaponOwner, weapon }) =>
+          `<option value="${escapeHtml(weapon.id)}" data-imbue-owner="${escapeHtml(weaponOwner.id)}">${escapeHtml(weaponOwner.name)} — ${escapeHtml(weapon.name)}</option>`
+        ).join("")}</select><button class="button subtle" data-imbue-source="${escapeHtml(source.id)}">Imbue weapon</button>`;
+      }
+      return `<div class="equipment-attack-option weapon-imbuement-controls"><span class="section-helper">${escapeHtml(status)}</span>${action}</div>`;
+    }
+
+    function renderWeaponImbuements(character, weapon) {
+      return getWeaponImbuements(character, weapon.id).map((imbuement) => {
+        const sourceCharacter = characterById(imbuement.sourceCharacterId || character.id);
+        const source = sourceCharacter && getWeaponImbuementSource(sourceCharacter, imbuement.sourceItemId);
+        if (!source) return "";
+        const afflictionNames = source.weaponImbuement.afflictionEffects
+          .map((effect) => AFFLICTION_GLOSSARY[effect.afflictionId]?.name || effect.afflictionId)
+          .join(", ");
+        return `<div class="equipment-attack-option"><span class="section-helper">Imbued with ${escapeHtml(source.name)} (${escapeHtml(sourceCharacter.name)}) · ${escapeHtml(afflictionNames)}</span><button class="button subtle" data-remove-weapon-imbuement="${escapeHtml(imbuement.id)}">Remove imbuement</button></div>`;
+      }).join("");
     }
 
     function renderSummons(character) {
@@ -221,8 +271,11 @@
           return `<span class="cost-chip active-chip">${escapeHtml(label)} ${escapeHtml(bonus)}</span>`;
         }).join("");
         const attacks = item.type === "weapon" ? equipmentAttacks(item) : [];
-        const needsPartyTarget = (item.afflictionEffects || []).some((effect) =>
-          ["selected", "wielder-and-selected"].includes(effect.target)
+        const weaponEffects = item.type === "weapon"
+          ? weaponAfflictionConfigurations(character, item).map(({ effect }) => effect)
+          : item.afflictionEffects || [];
+        const needsPartyTarget = weaponEffects.some((effect) =>
+          ["selected", "wielder-and-selected"].includes(effect?.target)
         );
         const targetPicker = needsPartyTarget
           ? `<label class="section-helper">Target <select class="variant-select" data-equipment-target="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)} target">${CHARACTERS.filter((target) => target.id !== character.id).map((target) =>
@@ -231,14 +284,16 @@
           : "";
         const attackOptions = attacks.map((attack) => {
           const validConfiguration = isValidAttackConfiguration(character, item, attack) &&
-            (item.afflictionEffects || []).every(isValidWeaponAfflictionEffect);
+            weaponEffects.every(isValidWeaponAfflictionEffect);
           return `<div class="equipment-attack-option"><span class="section-helper">${escapeHtml(equipmentAttackSummary(character, item, attack))}</span>${equipped ? `${targetPicker}<button class="button primary" data-equipment-attack="${escapeHtml(item.id)}" data-equipment-attack-id="${escapeHtml(attack.id)}" ${validConfiguration ? "" : "disabled"}>${escapeHtml(attack.name)}</button>` : ""}</div>`;
         }).join("");
+        const imbuedEffects = item.type === "weapon" ? renderWeaponImbuements(character, item) : "";
+        const imbuementControls = renderWeaponImbuementControls(character, item, equipped);
         const description = item.description
           ? renderAbilityDescription(item)
           : item.summary ? `<div class="ability-description">${escapeHtml(item.summary)}</div>` : "";
         return `<div class="ability-row equipment-row">
-          <div><div class="equipment-title"><span class="ability-name">${escapeHtml(item.name)}</span>${item.type ? `<span class="equipment-type">${escapeHtml(item.type)}</span>` : ""}${equipped ? '<span class="equipment-status">Equipped</span>' : ""}</div>${description}<div class="ability-costs">${effects}</div></div>
+          <div><div class="equipment-title"><span class="ability-name">${escapeHtml(item.name)}</span>${item.type ? `<span class="equipment-type">${escapeHtml(item.type)}</span>` : ""}${equipped ? '<span class="equipment-status">Equipped</span>' : ""}</div>${description}<div class="ability-costs">${effects}</div>${imbuedEffects}${imbuementControls}</div>
           <div class="equipment-actions"><button class="button ${equipped ? "" : "primary"}" data-equipment-toggle="${escapeHtml(item.id)}" aria-pressed="${equipped}">${equipped ? "Unequip" : "Equip"}</button>${equipped ? attackOptions : ""}</div>
         </div>`;
       }).join("") : '<div class="empty-note">No equipment configured for this character yet.</div>';
@@ -269,7 +324,7 @@
       ).join("");
       const characterSections = CHARACTERS.map((character) => {
         const entries = state.activeAfflictions.filter((entry) => entry.characterId === character.id);
-        const rows = entries.map((entry) => {
+        const afflictionRows = entries.map((entry) => {
           const affliction = AFFLICTION_GLOSSARY[entry.afflictionId] || {
             name: entry.afflictionId,
             description: "Unknown affliction."
@@ -281,8 +336,23 @@
             <div class="affliction-entry-actions"><button class="mini-button" data-affliction-remove="${escapeHtml(entry.id)}" aria-label="Remove one ${escapeHtml(affliction.name)} stack from ${escapeHtml(character.name)}">−</button><span class="affliction-count">${entry.stacks} stack${entry.stacks === 1 ? "" : "s"}</span><button class="button subtle" data-affliction-clear="${escapeHtml(entry.id)}">Remove</button></div>
           </div>`;
         }).join("");
+        const healingEffects = state.characters[character.id].healingOverTime || [];
+        const healingRows = healingEffects.map((effect) => {
+          const sourceCharacter = characterById(effect.sourceCharacterId);
+          const sourceAbility = sourceCharacter && allCharacterAbilities(sourceCharacter)
+            .find((ability) => ability.id === effect.sourceAbilityId);
+          const source = sourceCharacter && sourceAbility
+            ? ` · ${sourceCharacter.name} · ${sourceAbility.name}`
+            : "";
+          return `<div class="affliction-entry">
+            <div><div class="affliction-entry-name">Amulet Healing over Time</div><div class="affliction-entry-detail">Restores +${effect.amountPerTurn} HP at the end of this character's turn.<br>${effect.remainingTurns} turn${effect.remainingTurns === 1 ? "" : "s"} remaining${escapeHtml(source)}</div></div>
+            <div class="affliction-entry-actions"><button class="button subtle" data-remove-healing-over-time="${escapeHtml(effect.id)}" data-healing-target="${escapeHtml(character.id)}">Remove</button></div>
+          </div>`;
+        }).join("");
+        const rows = afflictionRows + healingRows;
+        const activeEffects = entries.reduce((total, entry) => total + entry.stacks, 0) + healingEffects.length;
         return `<section class="affliction-player">
-          <div class="affliction-player-head">${avatarStyle(character)}<div class="section-title">${escapeHtml(character.name)}</div><span class="section-helper">${entries.reduce((total, entry) => total + entry.stacks, 0)} active stacks</span></div>
+          <div class="affliction-player-head">${avatarStyle(character)}<div class="section-title">${escapeHtml(character.name)}</div><span class="section-helper">${activeEffects} active effect${activeEffects === 1 ? "" : "s"}</span></div>
           ${rows || '<div class="empty-note">No active buffs or afflictions.</div>'}
         </section>`;
       }).join("");
