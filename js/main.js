@@ -29,6 +29,7 @@
         activeAfflictions: [],
         afflictionSequence: 0,
         healingOverTimeSequence: 0,
+        manaOverTimeSequence: 0,
         crystalSequence: 0,
         summonSequence: 0,
         equipmentAttackLog: [],
@@ -53,6 +54,7 @@
             burningOrbs: [],
             shields: [],
             healingOverTime: [],
+            manaOverTime: [],
             boostUses: 0,
             boostedAbilityUses: {},
             adjacentAlly: false,
@@ -176,14 +178,21 @@
           const sourceCharacter = characterById(activeEffect.sourceCharacterId);
           const ability = sourceCharacter && allCharacterAbilities(sourceCharacter)
             .find((entry) => entry.id === activeEffect.sourceAbilityId);
+          const sourceItem = activeEffect.sourceItemId && sourceCharacter?.equipment
+            ?.find((item) => item.id === activeEffect.sourceItemId);
           const effect = findConfiguredStatEffect(
             activeEffect.sourceCharacterId,
             activeEffect.sourceAbilityId,
             activeEffect.sourceConfigurationId,
-            activeEffect.effectId
+            activeEffect.effectId,
+            activeEffect.sourceItemId
           );
           if (
             !targetCharacter || !sourceCharacter || !ability || !effect ||
+            (activeEffect.sourceItemId && (!sourceItem || !ability.shieldTarget ||
+              !Array.isArray(effect.abilityTags) || !effect.abilityTags.length ||
+              !effect.abilityTags.every((tag) => typeof tag === "string" && tag.trim()) ||
+              !abilityHasAnyTag(ability, effect.abilityTags))) ||
             !Object.hasOwn(targetCharacter.stats, effect.stat) ||
             typeof effect.bonus !== "string" ||
             !Number.isInteger(effect.duration) ||
@@ -200,7 +209,8 @@
             sourceConfigurationId: String(activeEffect.sourceConfigurationId || ability.id),
             effectId: effect.id,
             targetCharacterId: targetCharacter.id,
-            remainingTurns: activeEffect.remainingTurns
+            remainingTurns: activeEffect.remainingTurns,
+            ...(sourceItem ? { sourceItemId: sourceItem.id } : {})
           });
         }
       }
@@ -234,6 +244,9 @@
       );
       if (Number.isSafeInteger(parsed.healingOverTimeSequence) && parsed.healingOverTimeSequence >= 0) {
         initial.healingOverTimeSequence = parsed.healingOverTimeSequence;
+      }
+      if (Number.isSafeInteger(parsed.manaOverTimeSequence) && parsed.manaOverTimeSequence >= 0) {
+        initial.manaOverTimeSequence = parsed.manaOverTimeSequence;
       }
       if (Number.isSafeInteger(parsed.crystalSequence) && parsed.crystalSequence >= 0) {
         initial.crystalSequence = parsed.crystalSequence;
@@ -323,6 +336,42 @@
             sourceCharacterId: entry.sourceCharacterId,
             sourceAbilityId: entry.sourceAbilityId,
             sourceItemId: entry.sourceItemId,
+            amountPerTurn: entry.amountPerTurn,
+            remainingTurns: entry.remainingTurns
+          }];
+        }) : [];
+        progress.manaOverTime = Array.isArray(saved.manaOverTime) ? saved.manaOverTime.flatMap((entry) => {
+          const sourceCharacter = characterById(entry?.sourceCharacterId);
+          const sourceAbility = sourceCharacter && allCharacterAbilities(sourceCharacter)
+            .find((ability) => ability.id === entry.sourceAbilityId);
+          const sourceItem = sourceCharacter?.equipment?.find((item) => item.id === entry.sourceItemId);
+          const effect = sourceItem?.manaOverTime;
+          if (
+            typeof entry?.id !== "string" ||
+            !sourceAbility?.shieldTarget ||
+            !effect ||
+            !Array.isArray(effect.abilityTags) ||
+            !effect.abilityTags.length ||
+            !effect.abilityTags.every((tag) => typeof tag === "string" && tag.trim()) ||
+            !abilityHasAnyTag(sourceAbility, effect.abilityTags) ||
+            !Number.isSafeInteger(entry.amountPerTurn) ||
+            entry.amountPerTurn < 1 ||
+            !Number.isSafeInteger(entry.remainingTurns) ||
+            entry.remainingTurns < 1 ||
+            !Number.isSafeInteger(effect.amountPerTurn) ||
+            effect.amountPerTurn < 1 ||
+            !Number.isSafeInteger(effect.duration) ||
+            effect.duration < 1 ||
+            entry.amountPerTurn !== effect.amountPerTurn ||
+            entry.remainingTurns > effect.duration
+          ) return [];
+          const match = /^mana-over-time-(\d+)$/.exec(entry.id);
+          if (match) initial.manaOverTimeSequence = Math.max(initial.manaOverTimeSequence, Number(match[1]));
+          return [{
+            id: entry.id,
+            sourceCharacterId: sourceCharacter.id,
+            sourceAbilityId: sourceAbility.id,
+            sourceItemId: sourceItem.id,
             amountPerTurn: entry.amountPerTurn,
             remainingTurns: entry.remainingTurns
           }];
@@ -562,6 +611,17 @@ function removeHealingOverTime(characterId, effectId) {
   render();
   notify(`Removed one healing-over-time effect from ${character.name}.`);
 }
+function removeManaOverTime(characterId, effectId) {
+  const character = characterById(characterId);
+  if (!character) return;
+  const progress = state.characters[characterId];
+  const effects = progress.manaOverTime || [];
+  progress.manaOverTime = effects.filter((entry) => entry.id !== effectId);
+  if (progress.manaOverTime.length === effects.length) return;
+  saveCampaign();
+  render();
+  notify(`Removed one mana-over-time effect from ${character.name}.`);
+}
 function toggleDarknessEmbrace() {
   const progress = state.characters["Izaak"];
   if (!progress) return;
@@ -716,6 +776,7 @@ function attackWithBurningOrb(orbId) {
         activeAfflictions: state.activeAfflictions,
         afflictionSequence: state.afflictionSequence,
         healingOverTimeSequence: state.healingOverTimeSequence,
+        manaOverTimeSequence: state.manaOverTimeSequence,
         equipmentAttackLog: state.equipmentAttackLog,
         summonSequence: state.summonSequence,
         manaTide: state.manaTide,
@@ -834,6 +895,14 @@ function attackWithBurningOrb(orbId) {
         removeHealingOverTime(
           healingOverTimeRemove.dataset.healingTarget,
           healingOverTimeRemove.dataset.removeHealingOverTime
+        );
+        return;
+      }
+      const manaOverTimeRemove = target.closest("[data-remove-mana-over-time]");
+      if (manaOverTimeRemove) {
+        removeManaOverTime(
+          manaOverTimeRemove.dataset.manaTarget,
+          manaOverTimeRemove.dataset.removeManaOverTime
         );
         return;
       }

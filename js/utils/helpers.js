@@ -64,16 +64,22 @@
           activeEffect.sourceCharacterId,
           activeEffect.sourceAbilityId,
           activeEffect.sourceConfigurationId,
-          activeEffect.effectId
+          activeEffect.effectId,
+          activeEffect.sourceItemId
         );
         if (!effect || effect.stat !== stat) return [];
         const source = characterById(activeEffect.sourceCharacterId);
         const ability = allCharacterAbilities(source).find((entry) => entry.id === activeEffect.sourceAbilityId);
+        const sourceItem = activeEffect.sourceItemId
+          ? source.equipment?.find((item) => item.id === activeEffect.sourceItemId)
+          : null;
         const configuration = [ability, ...(ability.variants || [])]
           .find((entry) => entry.id === activeEffect.sourceConfigurationId) || ability;
         return [{
-          bonus: activeEffect.boosted ? activeEffect.bonus : enhancedAbilityEffectBonus(character, ability, configuration, stat, effect.bonus),
-          source: ability.name,
+          bonus: sourceItem
+            ? effect.bonus
+            : activeEffect.boosted ? activeEffect.bonus : enhancedAbilityEffectBonus(character, ability, configuration, stat, effect.bonus),
+          source: sourceItem?.name || ability.name,
           detail: `${activeEffect.remainingTurns} turn${activeEffect.remainingTurns === 1 ? "" : "s"} remaining`
         }];
       });

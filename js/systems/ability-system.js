@@ -30,6 +30,44 @@
           return;
         }
       }
+      const equippedShieldItems = ability.shieldTarget
+        ? (character.equipment || []).filter((item) =>
+          progress.equippedEquipment?.includes(item.id)
+        )
+        : [];
+      const hasMatchingEffectTags = (effect) =>
+        Array.isArray(effect.abilityTags) &&
+        effect.abilityTags.length > 0 &&
+        effect.abilityTags.every((tag) => typeof tag === "string" && tag.trim()) &&
+        abilityHasAnyTag(ability, effect.abilityTags);
+      const manaOverTimeItems = equippedShieldItems.filter((item) =>
+        item.manaOverTime && hasMatchingEffectTags(item.manaOverTime)
+      );
+      const triggeredStatEffects = equippedShieldItems.flatMap((item) =>
+        (item.triggeredStatEffects || [])
+          .filter((effect) => effect && hasMatchingEffectTags(effect))
+          .map((effect) => ({ item, effect }))
+      );
+      for (const item of manaOverTimeItems) {
+        const effect = item.manaOverTime;
+        if (
+          !Number.isSafeInteger(effect.amountPerTurn) ||
+          effect.amountPerTurn <= 0 ||
+          !Number.isSafeInteger(effect.duration) ||
+          effect.duration <= 0
+        ) {
+          console.error(`Invalid mana-over-time configuration for ${item.name}.`, effect);
+          notify(`${item.name} has an invalid mana-over-time configuration. Check the code.`);
+          return false;
+        }
+      }
+      for (const { item, effect } of triggeredStatEffects) {
+        if (!isValidStatEffect(effect, character) || !hasMatchingEffectTags(effect)) {
+          console.error(`Invalid triggered stat effect configured for ${item.name}.`, effect);
+          notify(`${item.name} has an invalid triggered stat effect. Check the code.`);
+          return false;
+        }
+      }
       if (ability.crystalSummon && (
         !Number.isSafeInteger(ability.crystalSummon.max) ||
         ability.crystalSummon.max < 1 ||
@@ -243,6 +281,7 @@
         const orbCount = getEnhancedAbilityQuantity(character, configuredAbility, ability, "orbCount", ability.orbSummon.max);
         progress.burningOrbs = Array.from({ length: orbCount }, (_, index) => ({ id: `burning-orb-${index + 1}` }));
       }
+      let manaOverTimeSummary = "";
       if (ability.shieldTarget) {
         const targetId = ability.shieldTarget === "self" ? character.id : (suppliedValues.shieldTarget || character.id);
         if (!characterById(targetId)) { notify("Choose a valid character to receive the shield."); return false; }
@@ -250,6 +289,20 @@
         targetProgress.shields ??= [];
         targetProgress.shields = targetProgress.shields.filter((entry) => entry.abilityId !== configuredAbility.id);
         targetProgress.shields.push({ id: `shield-${character.id}-${configuredAbility.id}`, abilityId: configuredAbility.id, name: ability.name, targetCharacterId: targetId });
+        for (const item of manaOverTimeItems) {
+          const effect = item.manaOverTime;
+          targetProgress.manaOverTime ??= [];
+          state.manaOverTimeSequence = (state.manaOverTimeSequence || 0) + 1;
+          targetProgress.manaOverTime.push({
+            id: `mana-over-time-${state.manaOverTimeSequence}`,
+            sourceCharacterId: character.id,
+            sourceAbilityId: configuredAbility.id,
+            sourceItemId: item.id,
+            amountPerTurn: effect.amountPerTurn,
+            remainingTurns: effect.duration
+          });
+          manaOverTimeSummary += ` ${characterById(targetId).name} gains +${effect.amountPerTurn} mana per turn for ${effect.duration} turns.`;
+        }
       }
       let healingSummary = "";
       let healingOverTimeSummary = "";
@@ -405,6 +458,26 @@
           });
         }
       }
+      for (const { item, effect } of triggeredStatEffects) {
+        for (const targetCharacterId of statEffectTargets(effect, character)) {
+          state.activeStatEffects = state.activeStatEffects.filter((activeEffect) =>
+            activeEffect.sourceCharacterId !== character.id ||
+            activeEffect.sourceItemId !== item.id ||
+            activeEffect.effectId !== effect.id ||
+            activeEffect.targetCharacterId !== targetCharacterId
+          );
+          state.activeStatEffects.push({
+            id: `${state.turn}:${character.id}:${configuredAbility.id}:${item.id}:${effect.id}:${targetCharacterId}`,
+            sourceCharacterId: character.id,
+            sourceAbilityId: configuredAbility.id,
+            sourceConfigurationId: ability.id,
+            sourceItemId: item.id,
+            effectId: effect.id,
+            targetCharacterId,
+            remainingTurns: effect.duration
+          });
+        }
+      }
       if (abilityHasAnyTag(ability, ["Boostable"]) && progress.boostUses > 0) {
         progress.boostedAbilityUses ??= {};
         progress.boostedAbilityUses[ability.id] = (progress.boostedAbilityUses[ability.id] || 0) + 1;
@@ -412,7 +485,7 @@
       }
       saveCampaign();
       render();
-      notify(`${ability.name} ${toggleable ? "activated" : "used"}${ability.duration && !toggleable ? ` for ${ability.duration} turns` : ""} — ${character.name}'s resources updated.${healingSummary ? ` ${healingSummary}` : ""}${healingOverTimeSummary}${deactivatedAbilities.length ? ` Active abilities turned off: ${deactivatedAbilities.join(", ")}.` : ""}`);
+      notify(`${ability.name} ${toggleable ? "activated" : "used"}${ability.duration && !toggleable ? ` for ${ability.duration} turns` : ""} — ${character.name}'s resources updated.${healingSummary ? ` ${healingSummary}` : ""}${healingOverTimeSummary}${manaOverTimeSummary}${deactivatedAbilities.length ? ` Active abilities turned off: ${deactivatedAbilities.join(", ")}.` : ""}`);
       return true;
     }
 
@@ -538,8 +611,12 @@
       notify(`${character.name} dispels a mana crystal and restores 50 mana.`);
     }
 
-    function findConfiguredStatEffect(sourceCharacterId, abilityId, configurationId, effectId) {
+    function findConfiguredStatEffect(sourceCharacterId, abilityId, configurationId, effectId, sourceItemId = null) {
       const sourceCharacter = characterById(sourceCharacterId);
+      if (sourceItemId) {
+        const sourceItem = sourceCharacter?.equipment?.find((item) => item.id === sourceItemId);
+        return sourceItem?.triggeredStatEffects?.find((effect) => effect.id === effectId) || null;
+      }
       const ability = sourceCharacter && allCharacterAbilities(sourceCharacter).find((entry) => entry.id === abilityId);
       if (!ability) return null;
       const configurations = [ability, ...(ability.variants || [])];

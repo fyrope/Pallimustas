@@ -349,8 +349,22 @@
             <div class="affliction-entry-actions"><button class="button subtle" data-remove-healing-over-time="${escapeHtml(effect.id)}" data-healing-target="${escapeHtml(character.id)}">Remove</button></div>
           </div>`;
         }).join("");
-        const rows = afflictionRows + healingRows;
-        const activeEffects = entries.reduce((total, entry) => total + entry.stacks, 0) + healingEffects.length;
+        const manaEffects = state.characters[character.id].manaOverTime || [];
+        const manaRows = manaEffects.map((effect) => {
+          const sourceCharacter = characterById(effect.sourceCharacterId);
+          const sourceAbility = sourceCharacter && allCharacterAbilities(sourceCharacter)
+            .find((ability) => ability.id === effect.sourceAbilityId);
+          const sourceItem = sourceCharacter?.equipment?.find((item) => item.id === effect.sourceItemId);
+          const source = sourceCharacter && sourceAbility
+            ? ` · ${sourceCharacter.name} · ${sourceAbility.name}`
+            : "";
+          return `<div class="affliction-entry">
+            <div><div class="affliction-entry-name">${escapeHtml(sourceItem?.name || "Mana over Time")}</div><div class="affliction-entry-detail">Restores +${effect.amountPerTurn} mana at the end of this character's turn.<br>${effect.remainingTurns} turn${effect.remainingTurns === 1 ? "" : "s"} remaining${escapeHtml(source)}</div></div>
+            <div class="affliction-entry-actions"><button class="button subtle" data-remove-mana-over-time="${escapeHtml(effect.id)}" data-mana-target="${escapeHtml(character.id)}">Remove</button></div>
+          </div>`;
+        }).join("");
+        const rows = afflictionRows + healingRows + manaRows;
+        const activeEffects = entries.reduce((total, entry) => total + entry.stacks, 0) + healingEffects.length + manaEffects.length;
         return `<section class="affliction-player">
           <div class="affliction-player-head">${avatarStyle(character)}<div class="section-title">${escapeHtml(character.name)}</div><span class="section-helper">${activeEffects} active effect${activeEffects === 1 ? "" : "s"}</span></div>
           ${rows || '<div class="empty-note">No active buffs or afflictions.</div>'}

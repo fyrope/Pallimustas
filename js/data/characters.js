@@ -5,7 +5,9 @@
      * Effects stack and render separately; active effects need duration, while "passive" effects apply continuously.
      * Add costEffects to a passive to reduce mana/stamina costs for selected targets; abilityTags can limit which abilities are affected.
      * Add enhancements to a receiving ability; supported entries include { stat, bonus }, { effect, bonus }, cooldown/recharge reductions, resource maximum increases, and { costReduction: { mana, stamina } }. Cost reductions apply to activation and upkeep (upkeep uses the existing 6-second-turn conversion) when a matching enhancement passive or Boost effect applies.
+     * Equipment can define cooldownEffects: [{ amount, abilityTags }] to reduce cooldowns of matching tagged abilities while equipped.
      * Equipment may define healingOverTime: { amountPerTurn, duration, abilityTags }; matching healing abilities apply a separate timed heal to the recipient selected by that ability.
+     * Equipment may define manaOverTime with the same shape for matching targeted shield abilities, and triggeredStatEffects: [{ id, stat, bonus, duration, abilityTags }] for temporary bonuses granted when a matching ability is used.
      * A variant of a passive ability can set activeVersion: true to expose its own costs, cooldown, inputs, and effects as a usable action while keeping the parent passive.
      * Healing effects display their final dice formula for players to roll; update HP manually rather than resolving dice in the app.
      * Add inputFields: [{ id, label, min }] to request a whole-number value on use. Affliction effects can convert it to stacks with stacksFromInput: { field, divisor }.
@@ -555,9 +557,11 @@
           { id: "gertrude-radiant-fist", name: "Radiant Fist", category: "Dimension", summary: "Unarmed attacks deal additional damage to magical defences and intangible/incorporeal entities", description: "Unarmed attacks deal additional disruptive-force damage, which is highly effective against magical defences and intangible or incorporeal enemies. Unarmed attacks do not trigger retaliation effects. Negate any non-damage effects from actively intercepted attacks(This uses your reaction). Gain an instance of [Impervious] when intercepting non-physical attacks. Gain mana when intercepting magical projectiles.", mana: 0, stamina: 0, cooldown: 0, tags: ["Special Ability", "passive"] },
         ],
         equipment: [
-          { id: "gertrude-sword-cannon", name: "Sword Cannon", summary: "A sword once used by the strongest commissioner.", description: "You may conjure a weapon into \"Sword Cannon\" to gain both weapons effects. When combined with \"Badass Cape\", You may use Wind Blade as a free action when attacking with this weapon. When combined with \"Badass Cape\", wind-based abilities have increased effect.", enhancement: [
+          { id: "gertrude-sword-cannon", name: "Sword Cannon", type: "weapon", summary: "A sword once used by the strongest commissioner.", description: "You may conjure a weapon into \"Sword Cannon\" to gain both weapons effects. When combined with \"Badass Cape\", You may use Wind Blade as a free action when attacking with this weapon. When combined with \"Badass Cape\", wind-based abilities have increased effect.", enhancement: [
             { target: "self", targetTags: ["Wind"] }
-          ] },
+          ], attacks: [
+            { id: "sword-cannon-attack", name: "Sword Cannon Attack", stats: ["physicalAttack"] }
+          ]},
           { id: "gertrude-badass-cape", name: "Badass Cape", summary: "Looks cool.", description: "Doesn't do anything but always moves in the wind to make you look cool plus has Anti-get-stuck-in-things-and-die protection.™ Made and patented by Edna Mode", },
         ],
         inventory: [
@@ -593,14 +597,21 @@
         essences: ["Earth", "Magic", "Shield", "Fortress"],
         abilities: [
           { id: "man-obsidian-wall", name: "Obsidian Wall", category: "Earth", summary: "You summon an obsidian wall that when broken, releases controllable shards", description: "You may summon an obsidian wall that is Ax2xB as a bonus action where the mana cost is equal to A+B multiplied by 5. You can make specific parts or the entire wall self destruct and when it is destroyed by any method, it releases obsidian shards that can be steered in one direction by you.", mana: "XX", stamina: 0, cooldown: 10, tags: ["Special Ability", "Conjuration", "Earth", "Elemental"] },
-          { id: "man-obsidian-armour", name: "Obsidian Armour", category: "Earth", summary: "You conjure a suit of obsidian armour that's strong yet flexible", description: "You conjure a suit of obsidian armour around yourself that's strong yet flexible enough for you to move in and attack. Increases your damage resistance by 1D8 and and has spikes that deal 1D6 retributive damage when you're attacked.", mana: 10, stamina: 0, cooldown: 0, activeMode: "toggle", tags: ["Special Ability", "Conjuration", "Retributive"], statEffects: [
+          { id: "man-obsidian-armour", name: "Obsidian Armour", category: "Earth", summary: "You conjure a suit of obsidian armour that's strong yet flexible", description: "You conjure a suit of obsidian armour around yourself that's strong yet flexible enough for you to move in and attack. Increases your damage resistance by 1D8 and and has spikes that deal 1D6 retributive damage when you're attacked.", mana: 10, stamina: 0, cooldown: 0, activeMode: "toggle", tags: ["Special Ability", "Conjuration", "Retributive", "Earth"], statEffects: [
             { id: "obsidian-armour-damage-resistance", stat: "damageResistance", bonus: "+1D8", target: "self" }
+          ], enhancements: [
+            { stat: "damageResistance", bonus: "+1" }
           ] },
-          { id: "man-shard-storm", name: "Obsidian Shard Storm", category: "Earth", summary: "summon an obsidian shard storm in a 5x5 area that damages everyone inside", description: "summon an obsidian shard storm in a 5x5 area that damages everyone inside, everyone rolls a reflexes check and if they roll above 16, they take half damage. Damage is equal to physical damage +1D10", mana: 40, stamina: 0, cooldown: 2, tags: ["Special Ability", "Earth", "Elemental"] },
+          { id: "man-shard-storm", name: "Obsidian Shard Storm", category: "Earth", summary: "summon an obsidian shard storm in a 5x5 area that damages everyone inside", description: "summon an obsidian shard storm in a 5x5 area that damages everyone inside, everyone rolls a reflexes check and if they roll above 16, they take half damage. Damage is equal to physical damage +1D10", mana: 40, stamina: 0, cooldown: 2, tags: ["Special Ability", "Earth", "Elemental"], enhancements: [
+            { stat: "physicalAttack", bonus: "+1D10" }
+          ] },
           { id: "man-lava-cannon", name: "Lava Cannon", category: "Earth", summary: "Shoot out a stream of hot magma from your hands", description: "Shoot out lava from your hands that does your magic damage in a line of 5 spaces. Lava on things do 1D8 damage every turn", mana: 40, stamina: 0, cooldown: 1, tags: ["Special Ability", "Projectile", "Elemental"] },
-          { id: "man-earth-strength", name: "Strength of the Earth", category: "Earth", summary: "Your power attribute is significantly increased", description: "Your power attribute is significantly increased and you gain +1D12 to Damage and Damage Resistance.", mana: 0, stamina: 0, cooldown: 0, tags: ["Special Ability", "Attribute Increasing", "passive"], statEffects: [
+          { id: "man-earth-strength", name: "Strength of the Earth", category: "Earth", summary: "Your power attribute is significantly increased", description: "Your power attribute is significantly increased and you gain +1D12 to Damage and Damage Resistance.", mana: 0, stamina: 0, cooldown: 0, tags: ["Special Ability", "Attribute Increasing", "passive", "Earth"], statEffects: [
             { id: "earth-strength-damage", stat: "physicalAttack", bonus: "+1D12", target: "self" },
             { id: "earth-strength-resistance", stat: "damageResistance", bonus: "+1D12", target: "self" }
+          ], enhancements: [
+            { stat: "physicalAttack", bonus: "+1" },
+            { stat: "damageResistance", bonus: "+1" }
           ] },
           { id: "man-crystalize-mana", name: "Crystalize Mana", category: "Magic", summary: "Create up to three crystals that accelerate mana recovery.", description: "Create a crystal that floats around you, accelerating your mana recovery. The crystal is impervious to damage, but vulnerable to dispel effects and can intercept projectiles, negating the effect then it becomes inactive for 3 turns. If dispelled, crystals grant an immediate burst of 50 mana. You can have up to three mana crystals at a time.", mana: 10, stamina: 0, cooldown: 0, charges: 3, recharge: 3, crystalSummon: { max: 3, disableTurns: 3 }, tags: ["Conjuration", "Restoration", "Buff"] },
           { id: "man-imbue-magic", name: "Imbue with Magic", category: "Magic", summary: "Imbue an object with magic", description: "Imbuing an object with magic will make it absorb or deal more disruptive damage or you can imbue it with a more esoteric ability using an essence/awakening stone.", mana: 180, stamina: 0, cooldown: 10, tags: ["Special Ability", "Magic"] },
@@ -617,7 +628,9 @@
           { id: "man-reapers-redoubt", name: "Reaper's Redoubt", category: "Shield", summary: "You and your allies are transported into an astral space while the area is fooded with death energy", description: "You transport allies and yourself into a dimensional space briefly for safety and flood the area with death energy, dealing disruptive-force damage and necrotic damage equal to your magic damage, and inflicting [Creeping Death]. Allies gain 200 mana.", mana: 90, stamina: 0, cooldown: 3600, tags: ["Special Ability", "Death", "Dimension"], resourceEffects: [
             { id: "reapers-redoubt-mana", resource: "mana", amount: 200, target: "party" }
           ] },
-          { id: "man-shield-bash", name: "Shield Bash", category: "Shield", summary: "Attack using your entire body", description: "Deal damage using your damage resistance +1D8.", mana: 0, stamina: 40, cooldown: 0, tags: ["Special Attack"], attacks: [{ id: "shield-bash", name: "Shield Bash", stats: ["damageResistance"], modifier: "+1D8" }] },
+          { id: "man-shield-bash", name: "Shield Bash", category: "Shield", summary: "Attack using your entire body", description: "Deal damage using your damage resistance +1D8.", mana: 0, stamina: 40, cooldown: 0, tags: ["Special Attack", "Shield"], attacks: [{ id: "shield-bash", name: "Shield Bash", stats: ["damageResistance"], modifier: "+1D8" }], enhancements: [
+            { stat: "damageResistance", bonus: "+1" }
+          ] },
           { id: "man-sharp-eyes", name: "Sharp Eyes", category: "Shield", summary: "Your understanding of combat is unmatched", description: "Enemies have -2 to their reflexes when you're in a confrontation with them.", mana: 0, stamina: 0, cooldown: 0, tags: ["Perception", "passive"] },
           { id: "man-mana-shield", name: "Mana Shield", category: "Fortress", summary: "Create a shield that absorbs incoming attacks but spends mana", description: "Less mana is spent based on the strength of the attack but strong attacks of silver rank or higher may break the shield. 5 mana is spent for each damage negated", mana: 0, stamina: 0, cooldown: 0, shieldTarget: "self", tags: ["Special Ability", "Shield"] },
           { id: "man-size-matters", name: "Size Matters", category: "Fortress", summary: "As a reaction, you can push someone out of the way to take the damage for them", description: "When you push someone out of the way, you both use the damage resistance to reduce the damage that you take.", mana: 0, stamina: 20, cooldown: 2, tags: ["Special Ability", "Reaction"] },
@@ -638,11 +651,19 @@
           ] },
         ],
         equipment: [
-          { id: "man-sentinel-orb", name: "Sentinel's Orb", summary: ".", description: ""},
-          { id: "man-sentinel-crown", name: "Sentinel's Crown", summary: ".", description: "", },
-          { id: "man-builder-echo", name: "Builder's Echo", summary: ".", description: "", },
-          { id: "man-plant-ring", name: "Ring of Plant", summary: ".", description: "", },
-          { id: "man-frypan", name: "Frying Pan", summary: ".", description: "", },
+          { id: "man-sentinel-orb", name: "Sentinel's Orb", summary: "Shield's are buffed massively.", description: "The effect of your shields are increased and are able to withstand stronger attacks, the cooldown for them is reduced and they bestow a heal-over-time of 1 Hp per turn for 6 turns on the target.", healingOverTime: { amountPerTurn: 1, duration: 6, abilityTags: ["Shield"] }, cooldownEffects: [
+            { amount: 1, abilityTags: ["Shield"] }
+          ] },
+          { id: "man-sentinel-crown", name: "Sentinel's Crown", summary: "Shield's are buffed even more.", description: "Shield abilities cost less mana. When you use one, you gain +6 Mana Recovery for 1 turn, and the chosen target gains +1 mana per turn for 6 turns.", manaOverTime: { amountPerTurn: 6, duration: 6, abilityTags: ["Shield"] }, triggeredStatEffects: [
+            { id: "sentinel-crown-mana-recovery", stat: "manaRecovery", bonus: "+6", duration: 1, target: "self", abilityTags: ["Shield"] }
+          ], statEffects: [
+            { id: "sentinel-crown-recovery", stat: "manaRecovery", bonus: "+6", target: "self" }
+          ], costEffects: [
+            { amount: -5, abilityTags: ["Shield"] }
+          ] },
+          { id: "man-builder-echo", name: "Builder's Echo", type: "weapon", summary: "The Astral being known for creating universes has cursed this hammer.", description: "This weapon does +1D8 disruptive force damage. Disruptive force is strong against magical protections.", attacks: [{ id: "builder-echo-attack", name: "Builder's Echo Attack", stats: ["physicalAttack"], modifier: "+1D8" }] },
+          { id: "man-plant-ring", name: "Ring of Plant", summary: "Elemental abilities that aren't Nature based are now tagged with Nature.", description: "Elemental abilities that aren't Nature based are now tagged with Nature and gain enhancements that would correspond to that tag.", },
+          { id: "man-frypan", name: "Frying Pan", type: "weapon", summary: "It's a frying pan. Are you sure you want to use this?", description: "It does damage but you're better off using literally anything else.", attacks: [{ id: "frying-pan-attack", name: "Frying Pan Attack", stats: ["physicalAttack"], modifier: "-1D8" }] },
         ],
         inventory: [
           { id: "man-lessor-miracle-potion", name: "Lesser Miracle Potion", description: "A potion that completely restores health, mana and stamina. Only works on iron rankers and below."},
@@ -655,11 +676,19 @@
         ],
         racialGifts: [
           { id: "man-attack-aptitude", name: "Special Attack Aptitude", summary: "Your special attacks are enhanced", description: "You are more likely to awaken special attacks than other ability types. Your special attacks have an increased effect..", cooldown: 0, duration: 0, tags: ["Racial Gift", "enhancement", "passive"]},
-          { id: "man-moving-fortress", name: "Moving Fortress", summary: "Your strength has led you to no longer need to dodge", description: "Your strength has led you to no longer need to do dodge, you have reduced reflexes but increased speed.", cooldown: 0, duration: 0, tags: ["Racial Gift", "enhancement", "passive"]},
-          { id: "man-metallic-skin", name: "Metallic Skin", summary: "Your earth and metallic attacks are enhanced", description: "You do more damage with earth and metallic attacks but you're slower because of this.", cooldown: 0, duration: 0, tags: ["Racial Gift", "enhancement", "passive"]},
-          { id: "man-molten-blood", name: "Molten Blood", summary: "Your blood is now extremely toxic", description: "our blood is now extremely metallic and is extremely toxic.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"]},
+          { id: "man-moving-fortress", name: "Moving Fortress", summary: "Your strength has led you to no longer need to dodge", description: "Your strength has led you to no longer need to do dodge, you have reduced reflexes but increased speed.", cooldown: 0, duration: 0, tags: ["Racial Gift", "enhancement", "passive"], statEffects: [
+            { id: "moving-fortress-speed", stat: "speed", bonus: "+8", target: "self" },
+            { id: "moving-fortress-reflexes", stat: "reflexes", bonus: "-1", target: "self" }
+          ]},
+          { id: "man-metallic-skin", name: "Metallic Skin", summary: "Your earth and metallic attacks are enhanced", description: "You do more damage with earth and metallic attacks but you're slower because of this.", cooldown: 0, duration: 0, tags: ["Racial Gift", "enhancement", "passive"], statEffects: [
+            { id: "metallic-skin-speed", stat: "speed", bonus: "-8", target: "self" }
+          ], enhancement: [
+            { target: "self", targetTags: ["Earth"] },
+            { target: "self", targetTags: ["Metal"] }
+          ]},
+          { id: "man-molten-blood", name: "Molten Blood", summary: "Your blood is now extremely toxic", description: "Your blood is now extremely metallic and is extremely toxic.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"]},
           { id: "man-ultimate-shield", name: "Ultimate Shield", summary: "You can take damage for allies within 5ft of you", description: "You can take damage for allies within 5ft of you; your damage resistance does not take effect, and you'll take the same amount of damage they would take.", cooldown: 0, duration: 0, tags: ["Racial Gift"]},
-          { id: "man-impenetrable", name: "Impenetrable", summary: "your health was increased when you awakened this racial gift", description: "Your health was increased proportionally to your damage resistance on a 2:1 ratio when you awakened this gift.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"]},
+          { id: "man-impenetrable", name: "Impenetrable", summary: "your health was increased when you awakened this racial gift", description: "Your health was increased proportionally to your damage resistance on a 2:1 ratio when you awakened this gift.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"]}
         ]
       },
       {
@@ -699,7 +728,7 @@
           { id: "smelf-magical-amp", name: "The Troubadour's Amp", summary: ".", description: "", },
         ],
         inventory: [
-          { id: "smelf-money", name: "Money", description: "695 Gold spirit coints, can eat one to temporarily increase power levels for one turn but has debilitating effects on next turn." },
+          { id: "smelf-money", name: "Money", description: "693 Gold spirit coints, can eat one to temporarily increase power levels for one turn but has debilitating effects on next turn." },
           { id: "smelf-debt", name: "Debt", description: "You are in debt 2,147,483,647 gold spirit coins to various tax brokers, loan sharks and corporations around pallimustas." }
         ],
         racialGifts: [

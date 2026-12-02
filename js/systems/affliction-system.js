@@ -73,6 +73,29 @@
       });
     }
 
+    function recoverFromManaOverTime(character) {
+      const progress = state.characters[character.id];
+      const effects = Array.isArray(progress.manaOverTime) ? progress.manaOverTime : [];
+      progress.manaOverTime = effects.flatMap((effect) => {
+        if (
+          !effect ||
+          !Number.isSafeInteger(effect.amountPerTurn) ||
+          effect.amountPerTurn < 1 ||
+          !Number.isSafeInteger(effect.remainingTurns) ||
+          effect.remainingTurns < 1
+        ) {
+          console.error(`Invalid mana-over-time effect for ${character.name}.`, effect);
+          return [];
+        }
+        progress.resources.mana = Math.min(
+          getResourceMaximum(character, "mana"),
+          progress.resources.mana + effect.amountPerTurn
+        );
+        const remainingTurns = effect.remainingTurns - 1;
+        return remainingTurns > 0 ? [{ ...effect, remainingTurns }] : [];
+      });
+    }
+
     function applyAffliction(characterId, afflictionId, stacks, duration, source) {
       afflictionId = String(afflictionId || "").trim().toLowerCase();
       if (!characterById(characterId) || !Object.hasOwn(AFFLICTION_GLOSSARY, afflictionId)) return;

@@ -97,6 +97,7 @@
       progress.resources.stamina = Math.min(getResourceMaximum(character, "stamina"), progress.resources.stamina + effectiveRecovery(character, "staminaRecovery"));
       recoverFromAfflictions(character);
       recoverFromHealingOverTime(character);
+      recoverFromManaOverTime(character);
       const deactivatedAbilities = [];
       for (const ability of allCharacterAbilities(character)) {
         for (const configuration of [ability, ...(ability.variants || [])]) {
