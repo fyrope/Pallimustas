@@ -724,7 +724,7 @@
           { id: "smelf-secret-weapon", name: "Secret Weapon", category: "Resonating", summary: "Smelf gives up being a good boy", description: "Smelf gives up being a good boy. Does 10D10 damage without bonuses but can only be used once a week", mana: 180, stamina: 180, cooldown: 99999, tags: ["REDACTED", "REDACTED", "REDACTED"] },
         ],
         equipment: [
-          { id: "smelf-magical-keytar", name: "The Troubadour's Keytar", summary: ".", description: ""},
+          { id: "smelf-magical-keytar", name: "The Troubadour's Keytar", summary: ".", description: "TODO: elemental effects on attacks, Make songs AOE? Songs do more damage? +X to magicc damage? enhanced Songs/music"},
           { id: "smelf-magical-amp", name: "The Troubadour's Amp", summary: ".", description: "", },
         ],
         inventory: [
