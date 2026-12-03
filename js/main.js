@@ -757,7 +757,7 @@ function attackWithBurningOrb(orbId) {
       }
     }
 
-    // Show the Firebase UID and the details the campaign owner needs to approve this browser.
+    // Show the Firebase UID the campaign owner needs to approve this browser.
     function showDeviceApprovalModal(uid) {
       deviceAccessDenied = true;
       remoteCampaignRef = null;
@@ -768,45 +768,27 @@ function attackWithBurningOrb(orbId) {
         <section class="modal device-approval-modal" role="dialog" aria-modal="true" aria-labelledby="device-approval-title">
           <div class="device-approval-icon" aria-hidden="true">⌑</div>
           <h2 id="device-approval-title">This device isn't authorised yet</h2>
-          <p>Pallimustas is protected by an approved-device list. Send the details below to your campaign owner so they can authorise this browser. You won't be able to access the shared campaign until they approve it.</p>
-          <label class="device-approval-field">Your player name
-            <input id="device-player-name" type="text" maxlength="80" autocomplete="name" placeholder="e.g. Alex">
-          </label>
-          <label class="device-approval-field">Device description
-            <input id="device-label" type="text" maxlength="80" placeholder="e.g. Alex's laptop">
-          </label>
+          <p>Pallimustas is protected by an approved-device list. Send the Firebase UID below to your campaign owner so they can authorise this browser. You won't be able to access the shared campaign until they approve it.</p>
           <div class="device-uid-label">Firebase device ID (UID)</div>
           <code class="device-uid-value" id="device-uid-value">${escapeHtml(uid)}</code>
           <div class="device-approval-actions">
-            <button class="button primary" type="button" data-copy-device-request>Copy request details</button>
+            <button class="button primary" type="button" data-copy-device-request>Copy UID</button>
             <button class="button" type="button" data-refresh-device-access>I've been approved — refresh</button>
           </div>
-          <p class="device-approval-help" id="device-approval-feedback" role="status" aria-live="polite">Your campaign owner needs the UID above. It identifies this browser's Firebase sign-in.</p>
+          <p class="device-approval-help" id="device-approval-feedback" role="status" aria-live="polite">Send this UID to your campaign owner. They can add it under authorizedUsers in Firebase.</p>
         </section>
       </div>`;
-      root.querySelector("#device-player-name")?.focus();
     }
 
     async function copyDeviceApprovalRequest() {
-      const playerName = document.getElementById("device-player-name")?.value.trim() || "";
-      const deviceLabel = document.getElementById("device-label")?.value.trim() || "";
       const uid = document.getElementById("device-uid-value")?.textContent || "";
       const feedback = document.getElementById("device-approval-feedback");
-      if (!playerName || !deviceLabel) {
-        if (feedback) feedback.textContent = "Please enter your player name and a short device description first.";
-        document.getElementById(!playerName ? "device-player-name" : "device-label")?.focus();
-        return;
-      }
-      const request = `Pallimustas device approval request
-Player: ${playerName}
-Device: ${deviceLabel}
-Firebase UID: ${uid}`;
       try {
-        await navigator.clipboard.writeText(request);
-        if (feedback) feedback.textContent = "Request details copied. Send them to your campaign owner.";
+        await navigator.clipboard.writeText(uid);
+        if (feedback) feedback.textContent = "UID copied. Send it to your campaign owner.";
       } catch (error) {
-        console.error("Could not copy device approval details:", error);
-        if (feedback) feedback.textContent = "Copy isn't available in this browser. Select and copy the UID above, then send it with your player name and device description.";
+        console.error("Could not copy device UID:", error);
+        if (feedback) feedback.textContent = "Copy isn't available in this browser. Select and copy the UID above, then send it to your campaign owner.";
       }
     }
 
