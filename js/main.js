@@ -470,6 +470,7 @@
     let resourceAdjustmentAmount = "1";
     let remoteCampaignRef = null;
     let remoteSet = null;
+    let deviceAccessDenied = false;
     let applyingRemoteState = false;
     let remoteWriteQueue = Promise.resolve();
 
@@ -521,6 +522,9 @@
         remoteSet = databaseSdk.set;
         setSyncStatus("Connecting");
         databaseSdk.onValue(remoteCampaignRef, (snapshot) => {
+          deviceAccessDenied = false;
+          document.querySelector(".app-shell")?.removeAttribute("inert");
+          document.getElementById("modal-root").innerHTML = "";
           if (!snapshot.exists()) {
             queueRemoteSave();
             return;
@@ -541,6 +545,12 @@
           setSyncStatus("Synced");
         }, (error) => {
           console.error("Firebase campaign listener failed:", error);
+          const errorText = `${error?.code || ""} ${error?.message || ""}`.toLowerCase();
+          if (errorText.includes("permission_denied") || errorText.includes("permission-denied")) {
+            setSyncStatus("Device not authorised", true);
+            showDeviceApprovalModal(auth.currentUser?.uid || "Unavailable");
+            return;
+          }
           setSyncStatus("Sync error", true);
           notify(firebaseErrorMessage(error));
         });
@@ -747,6 +757,59 @@ function attackWithBurningOrb(orbId) {
       }
     }
 
+    // Show the Firebase UID and the details the campaign owner needs to approve this browser.
+    function showDeviceApprovalModal(uid) {
+      deviceAccessDenied = true;
+      remoteCampaignRef = null;
+      remoteSet = null;
+      document.querySelector(".app-shell")?.setAttribute("inert", "");
+      const root = document.getElementById("modal-root");
+      root.innerHTML = `<div class="modal-backdrop device-approval-backdrop">
+        <section class="modal device-approval-modal" role="dialog" aria-modal="true" aria-labelledby="device-approval-title">
+          <div class="device-approval-icon" aria-hidden="true">⌑</div>
+          <h2 id="device-approval-title">This device isn't authorised yet</h2>
+          <p>Pallimustas is protected by an approved-device list. Send the details below to your campaign owner so they can authorise this browser. You won't be able to access the shared campaign until they approve it.</p>
+          <label class="device-approval-field">Your player name
+            <input id="device-player-name" type="text" maxlength="80" autocomplete="name" placeholder="e.g. Alex">
+          </label>
+          <label class="device-approval-field">Device description
+            <input id="device-label" type="text" maxlength="80" placeholder="e.g. Alex's laptop">
+          </label>
+          <div class="device-uid-label">Firebase device ID (UID)</div>
+          <code class="device-uid-value" id="device-uid-value">${escapeHtml(uid)}</code>
+          <div class="device-approval-actions">
+            <button class="button primary" type="button" data-copy-device-request>Copy request details</button>
+            <button class="button" type="button" data-refresh-device-access>I've been approved — refresh</button>
+          </div>
+          <p class="device-approval-help" id="device-approval-feedback" role="status" aria-live="polite">Your campaign owner needs the UID above. It identifies this browser's Firebase sign-in.</p>
+        </section>
+      </div>`;
+      root.querySelector("#device-player-name")?.focus();
+    }
+
+    async function copyDeviceApprovalRequest() {
+      const playerName = document.getElementById("device-player-name")?.value.trim() || "";
+      const deviceLabel = document.getElementById("device-label")?.value.trim() || "";
+      const uid = document.getElementById("device-uid-value")?.textContent || "";
+      const feedback = document.getElementById("device-approval-feedback");
+      if (!playerName || !deviceLabel) {
+        if (feedback) feedback.textContent = "Please enter your player name and a short device description first.";
+        document.getElementById(!playerName ? "device-player-name" : "device-label")?.focus();
+        return;
+      }
+      const request = `Pallimustas device approval request
+Player: ${playerName}
+Device: ${deviceLabel}
+Firebase UID: ${uid}`;
+      try {
+        await navigator.clipboard.writeText(request);
+        if (feedback) feedback.textContent = "Request details copied. Send them to your campaign owner.";
+      } catch (error) {
+        console.error("Could not copy device approval details:", error);
+        if (feedback) feedback.textContent = "Copy isn't available in this browser. Select and copy the UID above, then send it with your player name and device description.";
+      }
+    }
+
     // Translate common Firebase setup errors into actions visible to the campaign owner.
     function firebaseErrorMessage(error) {
       switch (error?.code) {
@@ -801,6 +864,18 @@ function attackWithBurningOrb(orbId) {
     document.addEventListener("click", (event) => {
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
+
+      const copyDeviceRequest = target.closest("[data-copy-device-request]");
+      if (copyDeviceRequest) {
+        copyDeviceApprovalRequest();
+        return;
+      }
+
+      const refreshDeviceAccess = target.closest("[data-refresh-device-access]");
+      if (refreshDeviceAccess) {
+        location.reload();
+        return;
+      }
 
       const viewButton = target.closest("[data-view]");
       if (viewButton) {
@@ -1071,7 +1146,7 @@ function attackWithBurningOrb(orbId) {
           card.click();
         }
       }
-      if (event.key === "Escape") document.getElementById("modal-root").innerHTML = "";
+      if (event.key === "Escape" && !deviceAccessDenied) document.getElementById("modal-root").innerHTML = "";
     });
 
     render();
