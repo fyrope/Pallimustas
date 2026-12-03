@@ -34,3 +34,20 @@
     .ability-cost-input input { width: 100%; padding: 9px 10px; border: 1px solid var(--line-bright); border-radius: 7px; background: #171a19; color: var(--text); font: inherit; }
     .affliction-link { padding: 0; border: 0; background: transparent; color: #c9a7db; font: inherit; text-decoration: underline dotted; cursor: pointer; }
     .affliction-link:hover { color: #e1c8ef; }
+
+/* Device authorisation request */
+.device-approval-backdrop { z-index: 100; }
+.device-approval-modal { width: min(500px, 100%); max-height: min(90vh, 760px); overflow-y: auto; }
+.device-approval-icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 15px; border: 1px solid #6c5739; border-radius: 12px; background: #27231d; color: var(--gold); font-size: 22px; }
+.device-approval-modal h2 { line-height: 1.25; }
+.device-approval-field { display: grid; gap: 6px; margin-top: 13px; color: var(--muted); font-size: 11px; }
+.device-approval-field input { width: 100%; min-height: 39px; padding: 9px 10px; border: 1px solid var(--line-bright); border-radius: 7px; background: #121514; color: var(--text); font: inherit; font-size: 12px; }
+.device-uid-label { margin: 16px 0 7px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.device-uid-value { display: block; overflow-wrap: anywhere; padding: 11px; border: 1px solid var(--line); border-radius: 7px; background: #121514; color: #e7c38f; font-size: 11px; line-height: 1.6; user-select: all; }
+.device-approval-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 17px; }
+.device-approval-help { min-height: 32px; margin-bottom: 0; font-size: 11px !important; }
+@media (max-width: 520px) {
+  .device-approval-modal { padding: 17px; }
+  .device-approval-actions { flex-direction: column; }
+  .device-approval-actions .button { width: 100%; }
+}
