@@ -151,3 +151,22 @@
 .summon-stat { min-width: 0; display: grid; gap: 6px; padding: 9px; border: 1px solid #2c322e; border-radius: 8px; background: #171a19; color: var(--muted); font-size: 9px; }
 .summon-stat input { width: 100%; min-width: 0; padding: 5px 6px; border: 1px solid var(--line-bright); border-radius: 6px; background: #222624; color: var(--text); font: inherit; font-size: 12px; }
 @media (max-width: 600px) { .summon-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+
+/* On phones, stack character essences vertically so each label stays readable. */
+@media (max-width: 650px) {
+  .identity-info .essence-list {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .identity-info .essence-chip {
+    max-width: 100%;
+    padding: 5px 9px;
+    font-size: 10px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
