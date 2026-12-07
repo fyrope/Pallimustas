@@ -14,6 +14,7 @@
     // Keep this path identical on every device. Anyone who can access a public app using
     // anonymous sign-in can access its campaign, so don't store private player information.
     const FIREBASE_CAMPAIGN_PATH = "campaigns/pallimustas-main";
+    let state = null;
 
     // Build clean defaults from the code-configured roster and each character's own abilities.
     function createInitialCampaign() {
@@ -61,6 +62,7 @@
             abilityUsesThisTurn: Object.fromEntries(allCharacterAbilities(character).map((ability) => [ability.id, 0])),
             afflictionApplicationsThisTurn: {},
             equippedEquipment: [],
+            equipmentElementChoices: {},
             weaponImbuements: []
           }
         ]))
@@ -94,6 +96,15 @@
           initial.characters[character.id].equippedEquipment = [...new Set(
             savedCharacter.equippedEquipment.filter((itemId) => configuredItemIds.has(itemId))
           )];
+        }
+        if (savedCharacter?.equipmentElementChoices && typeof savedCharacter.equipmentElementChoices === "object") {
+          const validChoices = new Map((character.equipment || [])
+            .filter((item) => Array.isArray(item.elementalAbilityChoices))
+            .map((item) => [item.id, new Set(item.elementalAbilityChoices)]));
+          initial.characters[character.id].equipmentElementChoices = Object.fromEntries(
+            Object.entries(savedCharacter.equipmentElementChoices)
+              .filter(([itemId, choice]) => validChoices.get(itemId)?.has(choice))
+          );
         }
         if (Array.isArray(savedCharacter?.weaponImbuements)) {
           initial.characters[character.id].weaponImbuements = savedCharacter.weaponImbuements.flatMap((entry) => {
@@ -465,7 +476,7 @@
       }
     }
 
-    let state = loadCampaign();
+    state = loadCampaign();
     let toastTimer;
     let resourceAdjustmentAmount = "1";
     let remoteCampaignRef = null;
@@ -1099,6 +1110,19 @@ function attackWithBurningOrb(orbId) {
         const count = Number(target.value);
         if (!Number.isInteger(count) || count < 0 || count > 7) return;
         state.characters.Lizzie.shadowShadeCount = count;
+        saveCampaign();
+        render();
+        return;
+      }
+      if (target instanceof HTMLSelectElement && target.matches("[data-equipment-element-choice]")) {
+        const character = characterById(target.dataset.elementChoiceCharacter);
+        const item = character?.equipment?.find((entry) => entry.id === target.dataset.equipmentElementChoice);
+        const value = target.value;
+        if (!character || !Array.isArray(item?.elementalAbilityChoices) ||
+          (value && !item.elementalAbilityChoices.includes(value))) return;
+        const selections = state.characters[character.id].equipmentElementChoices ??= {};
+        if (value) selections[item.id] = value;
+        else delete selections[item.id];
         saveCampaign();
         render();
         return;

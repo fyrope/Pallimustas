@@ -284,8 +284,14 @@
         const description = item.description
           ? renderAbilityDescription(item)
           : item.summary ? `<div class="ability-description">${escapeHtml(item.summary)}</div>` : "";
+        const elementChoices = item.elementalAbilityChoices;
+        const elementChoiceControl = Array.isArray(elementChoices)
+          ? `<label class="section-helper">Element for Music abilities <select class="variant-select" data-equipment-element-choice="${escapeHtml(item.id)}" data-element-choice-character="${escapeHtml(character.id)}" aria-label="${escapeHtml(item.name)} element"><option value="">Choose an element</option>${elementChoices.map((choice) =>
+            `<option value="${escapeHtml(choice)}" ${state.characters[character.id].equipmentElementChoices?.[item.id] === choice ? "selected" : ""}>${escapeHtml(choice)}</option>`
+          ).join("")}</select>${equipped ? "" : " · Equip to apply"}</label>`
+          : "";
         return `<div class="ability-row equipment-row">
-          <div><div class="equipment-title"><span class="ability-name">${escapeHtml(item.name)}</span>${item.type ? `<span class="equipment-type">${escapeHtml(item.type)}</span>` : ""}${equipped ? '<span class="equipment-status">Equipped</span>' : ""}</div>${description}<div class="ability-costs">${effects}</div>${imbuedEffects}${imbuementControls}</div>
+          <div><div class="equipment-title"><span class="ability-name">${escapeHtml(item.name)}</span>${item.type ? `<span class="equipment-type">${escapeHtml(item.type)}</span>` : ""}${equipped ? '<span class="equipment-status">Equipped</span>' : ""}</div>${description}<div class="ability-costs">${effects}</div>${elementChoiceControl}${imbuedEffects}${imbuementControls}</div>
           <div class="equipment-actions"><button class="button ${equipped ? "" : "primary"}" data-equipment-toggle="${escapeHtml(item.id)}" aria-pressed="${equipped}">${equipped ? "Unequip" : "Equip"}</button>${equipped ? attackOptions : ""}</div>
         </div>`;
       }).join("") : '<div class="empty-note">No equipment configured for this character yet.</div>';

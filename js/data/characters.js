@@ -6,6 +6,7 @@
      * Add costEffects to a passive to reduce mana/stamina costs for selected targets; abilityTags can limit which abilities are affected.
      * Add enhancements to a receiving ability; supported entries include { stat, bonus }, { effect, bonus }, cooldown/recharge reductions, resource maximum increases, and { costReduction: { mana, stamina } }. Cost reductions apply to activation and upkeep (upkeep uses the existing 6-second-turn conversion) when a matching enhancement passive or Boost effect applies.
      * Equipment can define cooldownEffects: [{ amount, abilityTags }] to reduce cooldowns of matching tagged abilities while equipped.
+     * Equipment can define elementalAbilityChoices; while equipped, the selected choice adds "Elemental" and that element tag to matching Music-tagged abilities.
      * Equipment may define healingOverTime: { amountPerTurn, duration, abilityTags }; matching healing abilities apply a separate timed heal to the recipient selected by that ability.
      * Equipment may define manaOverTime with the same shape for matching targeted shield abilities, and triggeredStatEffects: [{ id, stat, bonus, duration, abilityTags }] for temporary bonuses granted when a matching ability is used.
      * A variant of a passive ability can set activeVersion: true to expose its own costs, cooldown, inputs, and effects as a usable action while keeping the parent passive.
@@ -694,7 +695,7 @@
       {
         id: "Mason", name: "Smelf Smelfmin", race: "Elf", magicspecialty: "Improv",
         rank: "Bronze", initials: "SS", color: "#d8aa67", avatarBg: "#352b1e",
-        resources: { health: 32, mana: 300, stamina: 300 },
+        resources: { health: 32, mana: 200, stamina: 300 },
         stats: { manaRecovery: 12, staminaRecovery: 64, physicalAttack: "2D8", damageResistance: "2D8", magic: "2D8", magicResistance: "2D8", speed: 32, reflexes: 4 },
         essences: ["Echo", "Song", "Harmonic", "Resonating"],
         abilities: [
@@ -703,16 +704,16 @@
           { id: "smelf-rock-and-roll", name: "Rock and Roll", category: "Echo", summary: "Smelf throws a rock then rolls away", description: "Deals 1D8 damage then freely disengages.", mana: 0, stamina: 40, cooldown: 0, tags: ["Special Attack"] },
           { id: "smelf-anger-issues", name: "Anger Issues", category: "Echo", summary: "You get extremely angry", description: "You may use this as a bonus action to start raging, You have advantage on strength based checks, when you make a melee attack, you get +4 to the damage. You are resistant(take half damage) to bludgeoning, piercing and slashing damage and you are unable to cast or concentrate on spells while raging. It lasts for 10 turns but it'll end early if you are knocked unconscious, you haven't attacked an hostile creature during your turn or taken damage or if you end it as a bonus action", mana: 40, stamina: 100, duration: 10, cooldown: 600, tags: ["Special Ability", "Buff"], statEffects: [{ id: "rage-physical", stat: "physicalAttack", bonus: "+4", duration: 10, target: "self" }] },
           { id: "smelf-light-snack", name: "Light Snack", category: "Echo", summary: "Smelf takes out a sandwich and eats it", description: "Smelf takes out a sandwich from his pant pocket and eats it to gain his magic in health.", mana: 40, stamina: 0, cooldown: 600, tags: ["Special Ability", "Healing"] },
-          { id: "smelf-solo", name: "Solo", category: "Song", summary: "Heals a bunch of people", description: "You can heal up to 4 people by your magic, this can damage various forms of undead that are inimical to life force.", mana: 140, stamina: 0, cooldown: 3600, tags: ["Spell", "Healing", "Music"] },
+          { id: "smelf-solo", name: "Solo", category: "Song", summary: "Heals a bunch of people", description: "You can heal up to 4 people by your magic, this can damage various forms of undead that are inimical to life force.", mana: 140, stamina: 0, cooldown: 3600, tags: ["Spell", "Healing", "Music", "Song"] },
           { id: "smelf-drinking-from-the-bottle", name: "Drinking from the Bottle", category: "Song", summary: "Smelf resorts to his old friend: Alcohol", description: "Smelf gains his magic in temporary health that increases his maximum but it wears off after 10 turns.", mana: 20, stamina: 0, cooldown: 600, tags: ["Special Ability", "Healing", "Buff"] },
           { id: "smelf-background-music", name: "Background Music", category: "Song", summary: "Plays music to support his team members", description: "Gives all party members a +2 to damage, damage resist, magic and magic resist until he loses concentration. Whenever Smelf gets hit, he must roll above an 11 or loses concentration", mana: 24, stamina: 0, activeMode: "toggle", upkeep: { mana: 24 }, cooldown: 0, tags: ["Spell", "Buff", "Concentration", "Music"], statEffects: [
             { id: "background-music-physical", stat: "physicalAttack", bonus: "+2", target: "party" }, { id: "background-music-magic", stat: "magic", bonus: "+2", target: "party" }, { id: "background-music-resistance", stat: "damageResistance", bonus: "+2", target: "party" }, { id: "background-music-magic-resistance", stat: "magicResistance", bonus: "+2", target: "party" }
           ] },
           { id: "smelf-daft-punk", name: "Daft Punk", category: "Song", summary: "Dances to grab attention", description: "Dances to grab the enemies attention, roll a D20 to determine how many enemies are taunted.", mana: 0, stamina: 20, cooldown: 0, tags: ["Special Ability", "Taunt"] },
-          { id: "smelf-song-of-healing", name: "Song of Healing", category: "Song", summary: "Play a melody to heal someone", description: "Heals one person by your magic +2D8.", mana: 90, stamina: 0, cooldown: 5, tags: ["Spell", "Healing", "Music"] },
-          { id: "smelf-lullaby", name: "Lullaby", category: "Harmonic", summary: "A song used to energise party members", description: "Gives advantage to one person on their next roll.", mana: 40, stamina: 0, cooldown: 2, tags: ["Spell", "Buff", "Music"] },
+          { id: "smelf-song-of-healing", name: "Song of Healing", category: "Song", summary: "Play a melody to heal someone", description: "Heals one person by your magic +2D8.", mana: 90, stamina: 0, cooldown: 5, tags: ["Spell", "Healing", "Music", "Song"] },
+          { id: "smelf-lullaby", name: "Lullaby", category: "Harmonic", summary: "A song used to energise party members", description: "Gives advantage to one person on their next roll.", mana: 40, stamina: 0, cooldown: 2, tags: ["Spell", "Buff", "Music", "Song"] },
           { id: "smelf-the-5th", name: "The 5th", category: "Harmonic", summary: "A Smelf original(And totally not beetoven) which makes the enemies fall asleep.", description: "Enemies must roll above a 13 or fall asleep, if they fall asleep then they'll wake up once disturbed.", mana: 20, stamina: 0, cooldown: 2, tags: ["Special Ability", "Music"] },
-          { id: "smelf-secret-of-smelf", name: "Secret of Smelf", category: "Harmonic", summary: "Plays a song so depressing that EVERYONE cries.", description: "Smelf gets an extra turn while everyone is crying.", mana: 40, stamina: 0, cooldown: 9999, tags: ["Spell", "Music"] },
+          { id: "smelf-secret-of-smelf", name: "Secret of Smelf", category: "Harmonic", summary: "Plays a song so depressing that EVERYONE cries.", description: "Smelf gets an extra turn while everyone is crying.", mana: 40, stamina: 0, cooldown: 9999, tags: ["Spell", "Music", "Song"] },
           { id: "smelf-special-sugar", name: "Special Sugar", category: "Harmonic", summary: "Smelf snorts his special sugar", description: "Smelf takes 1D6 damage but gets a +4 to damage, damage resist, magic and magic resist.", mana: 40, stamina: 0, cooldown: 600, tags: ["Special Ability", "Buff"], statEffects: [
             { id: "sugar-physical", stat: "physicalAttack", bonus: "+4", target: "self" }, { id: "sugar-magic", stat: "magic", bonus: "+4", target: "self" }, { id: "sugar-resistance", stat: "damageResistance", bonus: "+4", target: "self" }, { id: "sugar-magic-resistance", stat: "magicResistance", bonus: "+4", target: "self" }
           ] },
@@ -724,21 +725,31 @@
           { id: "smelf-secret-weapon", name: "Secret Weapon", category: "Resonating", summary: "Smelf gives up being a good boy", description: "Smelf gives up being a good boy. Does 10D10 damage without bonuses but can only be used once a week", mana: 180, stamina: 180, cooldown: 99999, tags: ["REDACTED", "REDACTED", "REDACTED"] },
         ],
         equipment: [
-          { id: "smelf-magical-keytar", name: "The Troubadour's Keytar", summary: "A legendary musician's choice instrument.", description: "TODO: elemental effects on attacks, Make songs AOE? Songs do more damage? +X to magicc damage? enhanced Songs/music"},
-          { id: "smelf-magical-amp", name: "The Troubadour's Amp", summary: "A legendary musician's tool of amplification.", description: "", },
+          { id: "smelf-magical-keytar", name: "The Troubadour's Keytar", summary: "A legendary musician's choice instrument.", description: "+1D8 to Magic damage and Song tagged abilities are enhanced.", statEffects: [
+            { id: "magical-keytar-magic", stat: "magic", bonus: "+1D8", target: "self" }
+          ], enhancements: [
+            { target: "self", targetTags: ["Song"] }
+          ] },
+          { id: "smelf-magical-amp", name: "The Troubadour's Amp", summary: "A legendary musician's tool of amplification.", description: "All Music tagged abilities can target 1 additional target as long as all dependencies are met. Enhance Music tagged abilities with chosen elemental effect: Storm, Pyro, Cryo, Nature. Roll an additional D20 when hitting with elementally enhanced abilities, if you get evens on Storm then the enemy takes 1D8 additional damage from following attacks. If you get odds on Pyro then the enemy gets the [Hellfire] debuff for 3 turns. If you get 20 on cryo then the enemy is frozen for 1 turn and is unable to act and if you get a prime number on Nature then the enemy takes the [Venom] debuff until cleansed.", elementalAbilityChoices: ["Storm", "Pyro", "Cryo", "Nature"] },
         ],
         inventory: [
           { id: "smelf-money", name: "Money", description: "693 Gold spirit coints, can eat one to temporarily increase power levels for one turn but has debilitating effects on next turn." },
           { id: "smelf-debt", name: "Debt", description: "You are in debt 2,147,483,647 gold spirit coins to various tax brokers, loan sharks and corporations around pallimustas." }
         ],
         racialGifts: [
-          { id: "smelf-spell-aptitude", name: "Spell Aptitude", summary: "You are more likely to awaken spells", description: "You are more likely to awaken spells over other abilities.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"]},
-          { id: "smelf-nature-affinity", name: "Nature Affinity", summary: "Your nature type abilities are enhanced", description: "You have greater proficiency with Nature-type abilities, and they will have a greater effect.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"]},
-          { id: "smelf-life-affinity", name: "Life Affinity", summary: "Effects that have a positive effect on life have a greater effect", description: "Effects used or received with a positive effect on life have greater effect.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"]},
+          { id: "smelf-inspiring", name: "Inspiring", summary: "You are so amazing!", description: "Your presence inspires those around you. There is +1 heroic inspiration per session that is shared among the party.", cooldown: "999999999", duration: 0, mana: 0, stamina: 0, tags: ["Racial Gift"] },
+          { id: "smelf-elementalist", name: "Elementalist", summary: "Your elemental type abilities are enhanced", description: "You have greater proficiency with Elemental-type abilities, and they will have a greater effect.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"], enhancements: [
+            { target: "self", targetTags: ["Elemental"] }
+          ]},
+          { id: "smelf-druidic-nature", name: "Druidic Nature", summary: "Nature abilities are significantly enhanced", description: "Nature abilities are enhanced twice as much.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"], enhancements: [
+            { target: "self", targetTags: ["Nature"] }
+          ]},
           { id: "smelf-magic-affinity", name: "Magic Affinity", summary: "Enhanced magical abilities.", description: "Increases magic damage by 1D8", stamina: 0, mana: 0, cooldown: 0, duration: 0, tags: ["Racial Gift", "Buff", "passive"], statEffects: [
             { id: "magic-affinity-magic", stat: "magic", bonus: "1D8", target: "self" } ] },
-          { id: "smelf-mystic-bloodline", name: "Mystic Bloodline", summary: "Expanded Mana Pool", description: "Your mana pool is increased by 100.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"]},
-          { id: "smelf-Grace", name: "Grace", summary: "Enhanced Agility", description: "You have +1 Reflexes.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"]},
+          { id: "smelf-mysticist", name: "Mysticist", summary: "Expanded Mana Pool is expanded greatly", description: "Your mana pool is increased by 200.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"], resourceEffects: [
+            { id: "mysticist-mana", resource: "mana", amount: 200, target: "self" } ] },
+          { id: "smelf-Grace", name: "Grace", summary: "Enhanced Agility", description: "You have +1 Reflexes.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"], statEffects: [
+            { id: "grace-reflexes", stat: "reflexes", bonus: "+1", target: "self" } ] },
         ]
       }
     ];

@@ -118,10 +118,46 @@
         name: "Blessing of Anticipation",
         description: "Each stack absorbs 1 point of damage when health would be reduced. Consumed stacks are removed.",
       },
-      "immortality": {
+      immortality: {
         name: "Immortality",
         description: "Stamina, Mana and Health Regen.",
-      }
+      },
+      "burning eye of the sun": {
+        name: "Burning Eye of the Sun",
+        description: "Affliction that can be applied and absorbed by very few abilities/items. These items can be made",
+      },
+      "pale eye of the moon": {
+        name: "Pale Eye of the Moon",
+        description: "Affliction that can be applied and absorbed by very few abilities/items. These items can be made",
+      },
+      "bad karma": {
+        name: "Bad Karma",
+        description: "Suffer a 1D6 retributive, transcendent damage when making an attack or other offensive action against anyone without the [Karmic Sacrifice] boon. Additional instances have a cumulative effect.",
+      },
+      "good karma": {
+        name: "Good Karma",
+        description: "Damage from enemies with [Bad Karma] is reduced by 1. Stamina and Mana regeneration is increased by +1.",
+      },
+      "vibrant echo": {
+        name: "Vibrant Echo",
+        description: "Inflicts 1D8 resonating-force damage every turn. Additional instances have a cumulative effect.",
+      },
+      "karmic sacrifice": {
+        name: "Karmic Sacrifice",
+        description: "Gain health regeneration equal to 1 plus the amount of [Good Karma] stacks you have. This effect immediately ends if there aren't any enemies suffering from [Bad Karma] in the area.",
+      },
+      "agent of karma": {
+        name: "Agent of Karma",
+        description: "+1 to damage, damage resistance, magic and magic resistance for each stack you have.",
+      },
+      hellfire: {
+        name: "Hellfire",
+        description: "Takes 1D12 damage at the start of each turn.",
+      },
+      venom: {
+        name: "Venom",
+        description: "Takes 1D10 damage at the start of each turn.",
+      },
     };
 
     

@@ -124,7 +124,8 @@
           : `<button class="button subtle" data-disable-crystal="${escapeHtml(crystal.id)}" data-crystal-ability="${escapeHtml(ability.id)}">Disable for ${crystalSummon.disableTurns} turns</button>`
         }<button class="button subtle" data-dispel-crystal="${escapeHtml(crystal.id)}" data-crystal-ability="${escapeHtml(ability.id)}">Dispel (+50 mana)</button></div></div>`
       ).join("")}</div>` : "";
-      const tags = (selectedAbility.tags || []).filter((tag) => tag !== "passive" && !tag.startsWith("variant:"))
+      const tags = effectiveAbilityTags(character, ability, selectedAbility)
+        .filter((tag) => tag !== "passive" && !tag.startsWith("variant:"))
         .map((tag) => `<span class="ability-tag">#${escapeHtml(tag)}</span>`).join("");
       const variants = ability.variants || [];
       const chosenVariantId = state.variantSelection[character.id]?.[ability.id] || "";

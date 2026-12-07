@@ -272,9 +272,32 @@
         .reduce((total, [sides, count]) => total + count * (sides + 1) / 2, 0);
     }
 
+    function effectiveAbilityTags(character, ability, configuration = null) {
+      const tags = [...(ability.tags || []), ...(configuration?.tags || [])];
+      const amp = (character.equipment || []).find((item) =>
+        Array.isArray(item.elementalAbilityChoices) &&
+        state?.characters?.[character.id]?.equippedEquipment?.includes(item.id)
+      );
+      const selectedElement = amp && state?.characters?.[character.id]?.equipmentElementChoices?.[amp.id];
+      if (
+        amp &&
+        amp.elementalAbilityChoices.includes(selectedElement) &&
+        tags.some((tag) => typeof tag === "string" && tag.toLowerCase() === "music")
+      ) {
+        tags.push("Elemental", selectedElement);
+      }
+      return [...new Set(tags)];
+    }
+
     function abilityHasAnyTag(ability, tags, configuration = null) {
       const expectedTags = new Set((tags || []).filter((tag) => typeof tag === "string").map((tag) => tag.toLowerCase()));
-      return [...(ability.tags || []), ...(configuration?.tags || [])]
+      const owner = CHARACTERS.find((character) =>
+        allCharacterAbilities(character).some((entry) =>
+          entry.id === ability.id ||
+          (entry.variants || []).some((variant) => variant.id === ability.id || variant.id === configuration?.id)
+        )
+      );
+      return effectiveAbilityTags(owner || { equipment: [] }, ability, configuration)
         .some((tag) => typeof tag === "string" && expectedTags.has(tag.toLowerCase()));
     }
 
