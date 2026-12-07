@@ -57,7 +57,7 @@
       </div>`;
     }
 
-    function getStatModifiers(character, stat, includeEquipment = true) {
+    function getStatModifiers(character, stat, includeEquipment = true, includeSelfTargeted = true) {
       const activeModifiers = state.activeStatEffects.flatMap((activeEffect) => {
         if (activeEffect.targetCharacterId !== character.id) return [];
         const effect = findConfiguredStatEffect(
@@ -67,7 +67,7 @@
           activeEffect.effectId,
           activeEffect.sourceItemId
         );
-        if (!effect || effect.stat !== stat) return [];
+        if (!effect || effect.stat !== stat || (!includeSelfTargeted && effect.target === "self")) return [];
         const source = characterById(activeEffect.sourceCharacterId);
         const ability = allCharacterAbilities(source).find((entry) => entry.id === activeEffect.sourceAbilityId);
         const sourceItem = activeEffect.sourceItemId
@@ -89,7 +89,11 @@
           [ability, ...(ability.variants || [])].flatMap((configuration) => {
             if (!isPassiveConfiguration(configuration)) return [];
             return (configuration.statEffects || [])
-              .filter((effect) => effect.stat === stat && statEffectTargets(effect, sourceCharacter).includes(character.id))
+              .filter((effect) =>
+                effect.stat === stat &&
+                (includeSelfTargeted || effect.target !== "self") &&
+                statEffectTargets(effect, sourceCharacter).includes(character.id)
+              )
               .map((effect) => ({
                 bonus: enhancedAbilityEffectBonus(sourceCharacter, ability, configuration, stat, effect.bonus),
                 source: ability.name,
@@ -105,7 +109,11 @@
             const stateKey = abilityStateKey(ability, configuration === ability ? null : configuration);
             if (configuration.activeMode !== "toggle" || !progress.activeAbilities?.[stateKey]) return [];
             return (configuration.statEffects || [])
-              .filter((effect) => effect.stat === stat && statEffectTargets(effect, sourceCharacter).includes(character.id))
+              .filter((effect) =>
+                effect.stat === stat &&
+                (includeSelfTargeted || effect.target !== "self") &&
+                statEffectTargets(effect, sourceCharacter).includes(character.id)
+              )
               .map((effect) => ({
                 bonus: enhancedAbilityEffectBonus(sourceCharacter, ability, configuration, stat, effect.bonus),
                 source: ability.name,
@@ -117,7 +125,7 @@
       const darknessCharacter = CHARACTERS.find((entry) => entry.id === "Izaak");
       const darknessProgress = darknessCharacter && state.characters[darknessCharacter.id];
       const darknessStats = ["physicalAttack", "damageResistance", "magic", "magicResistance"];
-      const darknessModifiers = character.id === "Izaak" && darknessProgress && darknessStats.includes(stat)
+      const darknessModifiers = includeSelfTargeted && character.id === "Izaak" && darknessProgress && darknessStats.includes(stat)
         ? [{ bonus: darknessProgress.adjacentAlly ? "-1D8" : "1D8", source: "Darkness Embrace", detail: darknessProgress.adjacentAlly ? "Ally adjacent" : "No ally adjacent" }]
         : [];
       const shadeCount = state.characters?.Lizzie?.shadowShadeCount || 0;
@@ -126,7 +134,7 @@
         : stat === "reflexes"
           ? Math.floor(shadeCount * 0.25 + 0.5)
           : 0;
-      const fasterThanLightModifiers = character.id === "Lizzie" && fasterThanLightBonus > 0
+      const fasterThanLightModifiers = includeSelfTargeted && character.id === "Lizzie" && fasterThanLightBonus > 0
         ? [{
             bonus: String(fasterThanLightBonus),
             source: "Faster than Light",
@@ -145,8 +153,25 @@
             .filter((effect) => effect.stat === stat && typeof effect.bonus === "string")
             .map((effect) => ({ bonus: effect.bonus, source: item.name, detail: "Equipped" })))
         : [];
+      const isSelfTargetedAffliction = (entry) => {
+        if (typeof entry.effectTarget === "string") return entry.effectTarget === "self";
+        return CHARACTERS.some((sourceCharacter) =>
+          allCharacterAbilities(sourceCharacter).some((ability) =>
+            [ability, ...(ability.variants || [])].some((configuration) => {
+              if (`${sourceCharacter.name} · ${configuration.name}` !== entry.source) return false;
+              const matchingEffects = (configuration.afflictionEffects || []).filter((effect) =>
+                String(effect.afflictionId || "").trim().toLowerCase() === entry.afflictionId
+              );
+              return matchingEffects.length > 0 && matchingEffects.every((effect) => effect.target === "self");
+            })
+          )
+        );
+      };
       const afflictionModifiers = (state.activeAfflictions || [])
-        .filter((entry) => entry.characterId === character.id)
+        .filter((entry) =>
+          entry.characterId === character.id &&
+          (includeSelfTargeted || !isSelfTargetedAffliction(entry))
+        )
         .flatMap((entry) => {
           const affliction = AFFLICTION_GLOSSARY[entry.afflictionId];
           return (affliction?.statEffects || []).flatMap((effect) => {

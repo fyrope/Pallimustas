@@ -157,11 +157,88 @@
       }).join("");
     }
 
+    function getSummonStatModifiers(character, stat) {
+      const modifiers = getStatModifiers(character, stat, false, false);
+      const progress = state.characters[character.id];
+      for (const ability of allCharacterAbilities(character)) {
+        for (const configuration of [ability, ...(ability.variants || [])]) {
+          const isPassive = isPassiveConfiguration(configuration);
+          const isActiveToggle = configuration.activeMode === "toggle" &&
+            progress.activeAbilities?.[abilityStateKey(ability, configuration === ability ? null : configuration)];
+          if (!isPassive && !isActiveToggle) continue;
+          for (const effect of configuration.statEffects || []) {
+            if (effect.stat !== stat || effect.target !== "others") continue;
+            modifiers.push({
+              bonus: enhancedAbilityEffectBonus(character, ability, configuration, stat, effect.bonus),
+              source: ability.name,
+              detail: isPassive ? "Passive effect" : "Active"
+            });
+          }
+        }
+      }
+
+      const activeOthersEffects = new Map();
+      for (const activeEffect of state.activeStatEffects) {
+        if (activeEffect.sourceCharacterId !== character.id) continue;
+        const effect = findConfiguredStatEffect(
+          activeEffect.sourceCharacterId,
+          activeEffect.sourceAbilityId,
+          activeEffect.sourceConfigurationId,
+          activeEffect.effectId,
+          activeEffect.sourceItemId
+        );
+        if (!effect || effect.stat !== stat || effect.target !== "others") continue;
+        const eventKey = activeEffect.id.slice(0, activeEffect.id.lastIndexOf(":"));
+        if (activeOthersEffects.has(eventKey)) continue;
+
+        const ability = allCharacterAbilities(character).find((entry) => entry.id === activeEffect.sourceAbilityId);
+        const sourceItem = activeEffect.sourceItemId
+          ? character.equipment?.find((item) => item.id === activeEffect.sourceItemId)
+          : null;
+        const configuration = [ability, ...(ability.variants || [])]
+          .find((entry) => entry.id === activeEffect.sourceConfigurationId) || ability;
+        activeOthersEffects.set(eventKey, {
+          bonus: sourceItem
+            ? effect.bonus
+            : activeEffect.boosted
+              ? activeEffect.bonus
+              : enhancedAbilityEffectBonus(character, ability, configuration, stat, effect.bonus),
+          source: sourceItem?.name || ability.name,
+          detail: `${activeEffect.remainingTurns} turn${activeEffect.remainingTurns === 1 ? "" : "s"} remaining`
+        });
+      }
+      modifiers.push(...activeOthersEffects.values());
+      return modifiers;
+    }
+
     function renderSummons(character) {
       const summons = state.characters[character.id].summons || [];
       if (!summons.length) return "";
+      const summonStats = [
+        ["physicalAttack", "Physical attack"], ["damageResistance", "Damage resistance"],
+        ["magic", "Magic"], ["magicResistance", "Magic resistance"],
+        ["speed", "Speed"], ["reflexes", "Reflexes"]
+      ];
+      const modifiersByStat = new Map(summonStats.map(([stat]) => [
+        stat,
+        getSummonStatModifiers(character, stat)
+      ]));
+      const effects = new Map();
+      for (const [stat, label] of summonStats) {
+        for (const modifier of modifiersByStat.get(stat)) {
+          const key = JSON.stringify([modifier.source, modifier.detail, String(modifier.bonus)]);
+          const entry = effects.get(key) || { ...modifier, stats: [] };
+          entry.stats.push(label);
+          effects.set(key, entry);
+        }
+      }
+      const effectRows = [...effects.values()].map((effect) => {
+        const bonus = String(effect.bonus);
+        const displayBonus = /^[+-]/.test(bonus) ? bonus : `+${bonus}`;
+        return `<div class="summon-buff-entry"><strong>${escapeHtml(effect.source)} ${escapeHtml(displayBonus)}</strong><span>${escapeHtml(effect.stats.join(", "))} · ${escapeHtml(effect.detail)}</span></div>`;
+      }).join("");
       return `<section class="ability-section summon-section">
-        <div class="ability-heading"><div><div class="section-title">Active summons & familiars</div><div class="section-helper">Each summon has its own health pool. Set maximum health and current health as needed.</div></div><div class="section-helper">${summons.length} active</div></div>
+        <div class="ability-heading"><div><div class="section-title">Active summons & familiars</div><div class="section-helper">Each summon has its own health pool and base stats. Effects that target the party or allies also affect these summons; effects targeting only their summoner do not.</div></div><div class="section-helper">${summons.length} active</div></div>
         <div class="summon-grid">${summons.map((summon) => `<article class="panel summon-card" data-summon-id="${escapeHtml(summon.id)}">
           <div class="summon-head"><strong>${escapeHtml(summon.name)}</strong><button class="button subtle" data-remove-summon="${escapeHtml(summon.id)}">Dismiss</button></div>
           <div class="summon-health">
@@ -173,11 +250,16 @@
           <div class="summon-track"><div class="summon-fill" style="width:${summon.maxHealth > 0 ? Math.max(0, Math.min(100, summon.health / summon.maxHealth * 100)) : 0}%"></div></div>
           <div class="section-helper">${summon.health} / ${summon.maxHealth} HP</div>
           <div class="summon-stat-heading">Stats</div>
-          <div class="summon-stat-grid">${[
-            ["physicalAttack", "Physical attack"], ["damageResistance", "Damage resistance"],
-            ["magic", "Magic"], ["magicResistance", "Magic resistance"],
-            ["speed", "Speed"], ["reflexes", "Reflexes"]
-          ].map(([key, label]) => `<label class="summon-stat"><span>${label}</span><input type="text" maxlength="40" placeholder="Not set" data-summon-stat="${key}" value="${escapeHtml(summon.stats?.[key] ?? "")}" aria-label="${escapeHtml(summon.name)} ${label}"></label>`).join("")}</div>
+          <div class="summon-stat-grid">${summonStats.map(([key, label]) => {
+            const modifiers = modifiersByStat.get(key);
+            const modifierChips = modifiers.map((modifier) => {
+              const bonus = String(modifier.bonus);
+              const displayBonus = /^[+-]/.test(bonus) ? bonus : `+${bonus}`;
+              return `<span class="stat-modifier" title="${escapeHtml(modifier.source)} · ${escapeHtml(modifier.detail)}">${escapeHtml(displayBonus)}</span>`;
+            }).join("");
+            return `<label class="summon-stat"><span>${label}</span><input type="text" maxlength="40" placeholder="Not set" data-summon-stat="${key}" value="${escapeHtml(summon.stats?.[key] ?? "")}" aria-label="${escapeHtml(summon.name)} ${label} base stat">${modifierChips ? `<span class="summon-stat-modifiers">${modifierChips}</span>` : ""}</label>`;
+          }).join("")}</div>
+          ${effectRows ? `<div class="summon-stat-heading">Applied buffs &amp; effects</div><div class="summon-buff-list">${effectRows}</div>` : ""}
         </article>`).join("")}</div>
       </section>`;
     }

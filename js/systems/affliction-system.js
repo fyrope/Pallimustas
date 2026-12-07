@@ -96,7 +96,7 @@
       });
     }
 
-    function applyAffliction(characterId, afflictionId, stacks, duration, source) {
+    function applyAffliction(characterId, afflictionId, stacks, duration, source, effectTarget) {
       afflictionId = String(afflictionId || "").trim().toLowerCase();
       if (!characterById(characterId) || !Object.hasOwn(AFFLICTION_GLOSSARY, afflictionId)) return;
       if (!Number.isSafeInteger(stacks) || stacks <= 0) return;
@@ -107,7 +107,8 @@
         afflictionId,
         stacks,
         remainingTurns: duration ?? null,
-        source: String(source || "Manually added").slice(0, 160)
+        source: String(source || "Manually added").slice(0, 160),
+        ...(typeof effectTarget === "string" ? { effectTarget } : {})
       });
     }
 
@@ -146,7 +147,10 @@
         effect.afflictionId,
         stacks,
         effect.duration,
-        source
+        source,
+        effect.target === "selected" && targetCharacterId === sourceCharacter.id
+          ? "self"
+          : effect.target
       );
       sourceProgress.afflictionApplicationsThisTurn[countKey] = alreadyApplied + stacks;
     }

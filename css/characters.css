@@ -150,6 +150,12 @@
 .summon-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
 .summon-stat { min-width: 0; display: grid; gap: 6px; padding: 9px; border: 1px solid #2c322e; border-radius: 8px; background: #171a19; color: var(--muted); font-size: 9px; }
 .summon-stat input { width: 100%; min-width: 0; padding: 5px 6px; border: 1px solid var(--line-bright); border-radius: 6px; background: #222624; color: var(--text); font: inherit; font-size: 12px; }
+.summon-stat-modifiers { display: flex; flex-wrap: wrap; gap: 4px; }
+.summon-stat-modifiers .stat-modifier { margin: 0; }
+.summon-buff-list { display: grid; gap: 6px; margin-top: 9px; }
+.summon-buff-entry { display: grid; gap: 3px; padding: 8px 9px; border: 1px solid #2c322e; border-radius: 8px; background: #171a19; font-size: 10px; }
+.summon-buff-entry strong { color: var(--text); }
+.summon-buff-entry span { color: var(--muted); line-height: 1.4; }
 @media (max-width: 600px) { .summon-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 

@@ -240,7 +240,10 @@
             afflictionId: entry.afflictionId,
             stacks: entry.stacks,
             remainingTurns: entry.remainingTurns,
-            source: typeof entry.source === "string" ? entry.source.slice(0, 160) : "Unknown source"
+            source: typeof entry.source === "string" ? entry.source.slice(0, 160) : "Unknown source",
+            ...(["self", "others", "party", "tagged", "self-and-tagged", "selected"].includes(entry.effectTarget)
+              ? { effectTarget: entry.effectTarget }
+              : {})
           }];
         });
       }
