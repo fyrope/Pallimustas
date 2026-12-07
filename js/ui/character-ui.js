@@ -274,18 +274,10 @@
         const weaponEffects = item.type === "weapon"
           ? weaponAfflictionConfigurations(character, item).map(({ effect }) => effect)
           : item.afflictionEffects || [];
-        const needsPartyTarget = weaponEffects.some((effect) =>
-          ["selected", "wielder-and-selected"].includes(effect?.target)
-        );
-        const targetPicker = needsPartyTarget
-          ? `<label class="section-helper">Target <select class="variant-select" data-equipment-target="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)} target">${CHARACTERS.filter((target) => target.id !== character.id).map((target) =>
-            `<option value="${escapeHtml(target.id)}">${escapeHtml(target.name)}</option>`
-          ).join("")}</select></label>`
-          : "";
         const attackOptions = attacks.map((attack) => {
           const validConfiguration = isValidAttackConfiguration(character, item, attack) &&
             weaponEffects.every(isValidWeaponAfflictionEffect);
-          return `<div class="equipment-attack-option"><span class="section-helper">${escapeHtml(equipmentAttackSummary(character, item, attack))}</span>${equipped ? `${targetPicker}<button class="button primary" data-equipment-attack="${escapeHtml(item.id)}" data-equipment-attack-id="${escapeHtml(attack.id)}" ${validConfiguration ? "" : "disabled"}>${escapeHtml(attack.name)}</button>` : ""}</div>`;
+          return `<div class="equipment-attack-option"><span class="section-helper">${escapeHtml(equipmentAttackSummary(character, item, attack))}</span>${equipped ? `<button class="button primary" data-equipment-attack="${escapeHtml(item.id)}" data-equipment-attack-id="${escapeHtml(attack.id)}" ${validConfiguration ? "" : "disabled"}>${escapeHtml(attack.name)}</button>` : ""}</div>`;
         }).join("");
         const imbuedEffects = item.type === "weapon" ? renderWeaponImbuements(character, item) : "";
         const imbuementControls = renderWeaponImbuementControls(character, item, equipped);

@@ -52,7 +52,7 @@
      * Set damageMultiplier on a weapon (for example 0.75) to scale the selected stat and its bonuses, rounding up after the roll, before adding the weapon modifier.
      * Set damageDieSides on a weapon to convert every die in its attack stat, stat bonuses, and weapon modifier to that die size before damage scaling. Flat bonuses are unchanged.
      * A weapon without attacks gets a default Attack using item.stat (or physicalAttack) and item.modifier.
-     * Weapon afflictionEffects use { id, afflictionId, target, stacks, duration }; target is "wielder", "selected", or "wielder-and-selected".
+     * Weapon afflictionEffects use { id, afflictionId, target, stacks, duration }; attacks apply "wielder" effects, and only the wielder portion of "wielder-and-selected" effects. Selected-target effects are not applied by weapon attacks.
      * Example: { id: "spectres-blade", name: "Spectre's Blade", type: "weapon", attacks: [
      *   { id: "standard", name: "Standard Attack", stat: "physicalAttack", modifier: "1D8" },
      *   { id: "sneak", name: "Sneak Attack", stat: "physicalAttack", modifier: "2D8" }
@@ -256,7 +256,7 @@
         inventory: [
           { id: "nero-mana-potion", name: "Mana Potion", description: "A potion that restores 50 mana." },
           { id: "nero-lessor-miracle-potion", name: "Lesser Miracle Potion", description: "A potion that completely restores health, mana and stamina. Only works on iron rankers and below."},
-          { id: "nero-bloodroot-whetstone", name: "Bloodroot Whetstone", description: "Use this item to imbue any party member's weapon with Bloodroot Sap. The weapon then inflicts [Subjugating Toxin] on hit.", weaponImbuement: { afflictionEffects: [
+          { id: "nero-bloodroot-whetstone", name: "Bloodroot Whetstone", description: "Use this item to imbue any party member's weapon with Bloodroot Sap. Imbuements are tracked on the weapon; resolve any target effects outside the app.", weaponImbuement: { afflictionEffects: [
             { id: "bloodroot-toxin", afflictionId: "subjugating toxin", target: "selected", stacks: 1, duration: 1 }
           ] } },
           { id: "nero-snake-essence", name: "Snake Essence", description: "An essence that gives 1 active ability and 4 inactive abilities related to snakes. Only usable if an eligible race has less than 4 essences"},

@@ -1,4 +1,4 @@
-    function applyWeaponAfflictionEffects(character, item, selectedTargetId) {
+    function applyWeaponAfflictionEffects(character, item) {
       const configurations = weaponAfflictionConfigurations(character, item);
       const invalidConfiguration = configurations.find(({ effect }) => !isValidWeaponAfflictionEffect(effect));
       if (invalidConfiguration) {
@@ -6,19 +6,12 @@
         notify(`${item.name} has an invalid affliction configuration. Check the code.`);
         return null;
       }
-      if (configurations.some(({ effect }) => ["selected", "wielder-and-selected"].includes(effect.target)) &&
-          !characterById(selectedTargetId)) {
-        notify(`Choose a valid party target for ${item.name}.`);
-        return null;
-      }
 
       const appliedAfflictions = [];
       for (const { effect, sourceId, sourceName } of configurations) {
-        const recipients = effect.target === "wielder"
+        const recipients = ["wielder", "wielder-and-selected"].includes(effect.target)
           ? [character.id]
-          : effect.target === "selected"
-            ? [selectedTargetId]
-            : [...new Set([character.id, selectedTargetId])];
+          : [];
         for (const recipientId of recipients) {
           applyConfiguredAfflictionEffect(
             character,
@@ -33,7 +26,7 @@
       return appliedAfflictions;
     }
 
-    function attackWithEquipment(itemId, attackId, selectedTargetId = null) {
+    function attackWithEquipment(itemId, attackId) {
       const character = getSelectedCharacter();
       const item = (character.equipment || []).find((entry) => entry.id === itemId && entry.type === "weapon");
       if (!item || !state.characters[character.id].equippedEquipment?.includes(item.id)) return;
@@ -44,7 +37,7 @@
         notify(`${item.name} has an invalid attack stat, damage formula, or damage multiplier configuration. Check the code.`);
         return;
       }
-      const afflictions = applyWeaponAfflictionEffects(character, item, selectedTargetId);
+      const afflictions = applyWeaponAfflictionEffects(character, item);
       if (afflictions === null) return;
       const damageSummary = equipmentAttackSummary(character, item, attack);
       state.equipmentAttackLog ??= [];

@@ -992,12 +992,7 @@ function attackWithBurningOrb(orbId) {
 
       const equipmentAttack = target.closest("[data-equipment-attack]");
       if (equipmentAttack) {
-        const targetPicker = equipmentAttack.closest(".equipment-attack-option")?.querySelector("[data-equipment-target]");
-        attackWithEquipment(
-          equipmentAttack.dataset.equipmentAttack,
-          equipmentAttack.dataset.equipmentAttackId,
-          targetPicker?.value || null
-        );
+        attackWithEquipment(equipmentAttack.dataset.equipmentAttack, equipmentAttack.dataset.equipmentAttackId);
         return;
       }
 
