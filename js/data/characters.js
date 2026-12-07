@@ -330,7 +330,14 @@
           { id: "giorn-dragon-wings", name: "Dragon Wings", category: "Wing", summary: "Manifest powerful dragon wings that lack agility", description: "Manifest powerful dragon wings that lack agility, they allow you to fly or make crude attacks to the sides and rear using half your physical attack, enhancement reduces cost from 18 to 12.", mana: 12, stamina: 0, cooldown: 0, activeMode: "toggle", upkeep: { mana: 12 }, tags: ["Conjuration", "Movement", "Dragon", "attack"],
           attacks: [{ id: "dragon-wings-attack", name: "Wing Attack", stats: ["physicalAttack"], damageMultiplier: 0.5 } ] },
           { id: "giorn-spiritual-wings", name: "Spiritual Wings", category: "Wing", summary: "Allies within the aura have feather falling", description: "Allies within your aura take reduced fall damage and have increased mobility in the air.", mana: 0, stamina: 0, cooldown: 0, tags: ["Aura", "passive"] },
-          { id: "giorn-spartoi", name: "Spartoi", category: "Dragon", summary: "summon 7 dragon tooth warriors", description: "Summon 7 dragon tooth warriors, +1 extra because of draconic ancestry. This takes your action this turn and the next turn but they summon next turn and can move but not attack. Costs 1 bronze spirit coin ontop of the mana cost", mana: 80, stamina: 0, cooldown: 3600, duration: 1, summonCount: 8, tags: ["Ritual", "Summon", "Dragon"] },
+          { id: "giorn-spartoi", name: "Spartoi", category: "Dragon", summary: "summon 7 dragon tooth warriors", description: "Summon 7 dragon tooth warriors, +1 extra because of draconic ancestry. This takes your action this turn and the next turn but they summon next turn and can move but not attack. Costs 1 bronze spirit coin ontop of the mana cost", mana: 80, stamina: 0, cooldown: 3600, duration: 1, summonCount: 8, tags: ["Ritual", "Summon", "Dragon"], summonStats: {
+            physicalAttack: "1D8",
+            damageResistance: "1D8",
+            magic: 0,
+            magicResistance: "1D8",
+            speed: 12,
+            reflexes: 2
+          } },
           { id: "giorn-mirage-dragon", name: "Mirage Dragon", category: "Dragon", summary: "You have bonded with a mirage dragon familiar", description: "you have bonded with a mirage dragon familiar, it can transform into any creature it has seen of bronze rank or lower but it only gains the magical abilities of creatures of bronze rank or lower. In it's dragon form, it's about the size of a golden retriever.", mana: 0, stamina: 0, cooldown: 0, tags: ["Familiar", "Bond", "passive"] },
           { id: "giorn-fire-breath", name: "Fire Breath", category: "Dragon", summary: "breathe a 3 space long line of fire", description: "breathe a 3 space long line of fire, dealing magic damage +1D8(2D8s because of Dragon's Might) that inflicts [Burning]", mana: 80, stamina: 0, cooldown: 9, tags: ["Dragon", "Magic", "attack", "Fire", "Boostable"], attacks: [
             { id: "fire-breath-attack", name: "Fire Breath", stats: ["magic"], modifier: "2D8" } ], enhancements: [
