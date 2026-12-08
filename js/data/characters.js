@@ -647,9 +647,11 @@
             { id: "hibernate-stamina-recovery", stat: "staminaRecovery", bonus: "+12", target: "self" },
             { id: "hibernate-health-recovery", stat: "healthRecovery", bonus: "+12", target: "self" }
           ] },
-          { id: "man-unflinching-might", name: "Unflinching Might", category: "Fortress", summary: "You inspire allies and intimidate enemies", description: "Enemies deal 1D8 less damage and take 1D8 more and Allies deal 1D8 more damage and take 1D8 less.", mana: 0, stamina: 0, cooldown: 0, tags: ["Aura", "Attribute Increasing", "passive"], statEffects: [
-            { id: "unflinching-might-physical-attack", stat: "physicalAttack", bonus: "+1D8", target: "allies" },
-            { id: "unflinching-might-damage-resistance", stat: "damageResistance", bonus: "+1D8", target: "allies" }
+          { id: "man-unflinching-might", name: "Unflinching Might", category: "Fortress", summary: "You inspire allies and intimidate enemies", description: "Allies damage, damage resistance, magic and magic resistance gain +4.", mana: 0, stamina: 0, cooldown: 0, tags: ["Aura", "Attribute Increasing", "passive"], statEffects: [
+            { id: "unflinching-might-physical-attack", stat: "physicalAttack", bonus: "+4", target: "allies" },
+            { id: "unflinching-might-damage-resistance", stat: "damageResistance", bonus: "+4", target: "allies" },
+            { id: "unflinching-might-magic", stat: "magic", bonus: "+4", target: "allies" },
+            { id: "unflinching-might-magic-resistance", stat: "magicResistance", bonus: "+4", target: "allies" }
           ] },
           { id: "man-darkness-embrace", name: "Darkness Embrace", category: "Fortress", summary: "Toggle whether an ally is adjacent to you", description: "Your physical attack, damage resistance, magic and magic resistance gain +1D8 when no ally is adjacent, or -1D8 when an ally is adjacent.", mana: 0, stamina: 0, cooldown: 0, proximityToggle: true, tags: ["Special Ability"], statEffects: [
             { id: "darkness-embrace-physical-attack", stat: "physicalAttack", bonus: "+1D8", target: "self" },

@@ -159,20 +159,16 @@
 @media (max-width: 600px) { .summon-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 
-/* On phones, stack character essences vertically so each label stays readable. */
-@media (max-width: 800px) {
-  .identity-info .essence-list {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
+@media (max-width: 650px) {
+  .sheet-aside { grid-template-columns: minmax(0, 1fr); }
+  .stat-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-tile { min-width: 0; }
+  .stat-value { overflow-wrap: anywhere; }
+  .aside-panel .initiative-row {
+    grid-template-columns: minmax(0, 1fr) 76px;
+    gap: 7px;
   }
-
-  .identity-info .essence-chip {
-    max-width: 100%;
-    padding: 5px 9px;
-    font-size: 10px;
-    line-height: 1.35;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+  .aside-panel .initiative-player { gap: 7px; }
+  .aside-panel .initiative-player .next-name { overflow-wrap: anywhere; }
+  .aside-panel .initiative-score input { min-width: 0; }
 }
