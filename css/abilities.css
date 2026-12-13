@@ -32,6 +32,7 @@
     .equipment-title .ability-name { font-size: 12px; }
     .equipment-type, .equipment-status { color: var(--muted); font-size: 9px; white-space: nowrap; }
     .equipment-attack-log { padding: 10px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .equipment-actions .equipment-attack-log { flex: 1 0 100%; }
     .equipment-attack-entry + .equipment-attack-entry { margin-top: 3px; }
     .equipment-row { grid-template-columns: minmax(0, 1fr); align-items: start; }
     .equipment-row .ability-description { margin-top: 4px; color: var(--muted); font-size: 9px; line-height: 1.5; }

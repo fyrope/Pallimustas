@@ -152,6 +152,12 @@
         allCharacterAbilities(character).map((ability) => [ability.id, 0])
       );
       for (const orb of progress.burningOrbs || []) orb.usedThisTurn = false;
+      progress.shields = (progress.shields || []).flatMap((shield) => {
+        if (!Number.isSafeInteger(shield.remainingTurns)) return [shield];
+        return shield.remainingTurns > 1
+          ? [{ ...shield, remainingTurns: shield.remainingTurns - 1 }]
+          : [];
+      });
       progress.boostedAbilityUses = {};
       progress.afflictionApplicationsThisTurn = {};
       accumulateAlacrityReward(character);

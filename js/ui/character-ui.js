@@ -273,7 +273,7 @@
           <div class="sheet-main">
             <div class="identity-card">
               ${avatarStyle(character, "identity-avatar")}
-              <div class="identity-info"><div class="identity-name">${escapeHtml(character.name)}</div><div class="identity-sub">${escapeHtml(characterSummary(character))}</div><div class="essence-list">${character.essences.map((essence) => `<span class="essence-chip">${escapeHtml(essence)}</span>`).join("")}</div></div><div class="identity-shields">${(state.characters[character.id].shields || []).map((shield) => `<span class="shield-chip">${escapeHtml(shield.name)} <button data-remove-shield="${escapeHtml(shield.id)}" aria-label="Remove ${escapeHtml(shield.name)}">×</button></span>`).join("")}</div>
+              <div class="identity-info"><div class="identity-name">${escapeHtml(character.name)}</div><div class="identity-sub">${escapeHtml(characterSummary(character))}</div><div class="essence-list">${character.essences.map((essence) => `<span class="essence-chip">${escapeHtml(essence)}</span>`).join("")}</div></div><div class="identity-shields">${(state.characters[character.id].shields || []).map((shield) => `<span class="shield-chip">${escapeHtml(shield.name)}${Number.isSafeInteger(shield.remainingTurns) ? ` · ${shield.remainingTurns} turn${shield.remainingTurns === 1 ? "" : "s"} left` : ""} <button data-remove-shield="${escapeHtml(shield.id)}" aria-label="Remove ${escapeHtml(shield.name)}">×</button></span>`).join("")}</div>
               ${getCurrentCharacter().id === character.id ? '<span class="turn-tag">CURRENT TURN</span>' : ""}
             </div>
             <section class="panel resource-panel">
@@ -372,24 +372,29 @@
             `<option value="${escapeHtml(choice)}" ${state.characters[character.id].equipmentElementChoices?.[item.id] === choice ? "selected" : ""}>${escapeHtml(choice)}</option>`
           ).join("")}</select>${equipped ? "" : " · Equip to apply"}</label>`
           : "";
+        const recentAttacks = item.type === "weapon"
+          ? (state.equipmentAttackLog || [])
+            .filter((entry) => entry.characterId === character.id && entry.equipmentId === item.id)
+            .slice(-5)
+            .reverse()
+            .map((entry) => {
+              const attack = attacks.find((configuredAttack) =>
+                configuredAttack.id === (entry.attackId || "default")
+              );
+              return attack
+                ? `<div class="equipment-attack-entry">Round ${entry.turn}: ${escapeHtml(attack.name)} — ${escapeHtml(entry.damageSummary || equipmentAttackSummary(character, item, attack))}.</div>`
+                : "";
+            })
+            .join("")
+          : "";
         return `<div class="ability-row equipment-row">
           <div><div class="equipment-title"><span class="ability-name">${escapeHtml(item.name)}</span>${item.type ? `<span class="equipment-type">${escapeHtml(item.type)}</span>` : ""}${equipped ? '<span class="equipment-status">Equipped</span>' : ""}</div>${description}<div class="ability-costs">${effects}</div>${elementChoiceControl}${imbuedEffects}${imbuementControls}</div>
-          <div class="equipment-actions"><button class="button ${equipped ? "" : "primary"}" data-equipment-toggle="${escapeHtml(item.id)}" aria-pressed="${equipped}">${equipped ? "Unequip" : "Equip"}</button>${equipped ? attackOptions : ""}</div>
+          <div class="equipment-actions"><button class="button ${equipped ? "" : "primary"}" data-equipment-toggle="${escapeHtml(item.id)}" aria-pressed="${equipped}">${equipped ? "Unequip" : "Equip"}</button>${equipped ? attackOptions : ""}${recentAttacks ? `<div class="equipment-attack-log" aria-live="polite">${recentAttacks}</div>` : ""}</div>
         </div>`;
       }).join("") : '<div class="empty-note">No equipment configured for this character yet.</div>';
-      const recentAttacks = (state.equipmentAttackLog || []).slice(-5).reverse().map((entry) => {
-        const owner = characterById(entry.characterId);
-        const item = owner?.equipment?.find((configuredItem) => configuredItem.id === entry.equipmentId);
-        const attack = item && equipmentAttacks(item).find((configuredAttack) =>
-          configuredAttack.id === (entry.attackId || "default")
-        );
-        return owner && item && attack
-          ? `<div class="equipment-attack-entry">Round ${entry.turn}: ${escapeHtml(owner.name)} uses ${escapeHtml(attack.name)} with ${escapeHtml(item.name)} — ${escapeHtml(entry.damageSummary || equipmentAttackSummary(owner, item, attack))}.</div>`
-          : "";
-      }).join("");
       return `<section class="ability-section equipment-section">
         <div class="ability-heading"><div><div class="section-title">Equipment</div><div class="section-helper" style="margin-top:5px">Equip items independently. Equipped stat bonuses are applied to this sheet; weapon attacks use the selected stat and modifier and are recorded without damage tracking.</div></div><div class="section-helper">${equipment.length} configured</div></div>
-        <div class="ability-group"><div class="ability-list">${rows}</div>${recentAttacks ? `<div class="equipment-attack-log" aria-live="polite">${recentAttacks}</div>` : ""}</div>
+        <div class="ability-group"><div class="ability-list">${rows}</div></div>
       </section>`;
     }
 

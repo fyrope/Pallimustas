@@ -5,6 +5,12 @@
       if (!configuredAbility) return;
       const ability = selectedAbilityFor(character, configuredAbility);
       if (isPassiveConfiguration(ability) && !abilityHasAnyTag(ability, ["Summon", "Familiar"])) return;
+      if (ability.shieldDuration !== undefined &&
+        (!ability.shieldTarget || !Number.isSafeInteger(ability.shieldDuration) || ability.shieldDuration < 1)) {
+        console.error(`Invalid shield duration configured for ${character.name}'s ${ability.name}.`, ability.shieldDuration);
+        notify(`${ability.name} has an invalid shield duration. Check the code.`);
+        return false;
+      }
       const equippedHealingOverTime = (character.equipment || []).find((item) =>
         ability.healingEffect &&
         item.healingOverTime &&
@@ -108,7 +114,7 @@
         !effect.id.trim() ||
         !validResources.includes(effect.resource) ||
         !(isConfigurableAbilityValue(effect.amount) || Number.isSafeInteger(effect.amount)) ||
-        !["self", "party", "others", "tagged", "self-and-tagged"].includes(effect.target) ||
+        !["self", "party", "others", "allies", "tagged", "self-and-tagged"].includes(effect.target) ||
         (["tagged", "self-and-tagged"].includes(effect.target) &&
           (!Array.isArray(effect.tags) || !effect.tags.length || !effect.tags.every((tag) => typeof tag === "string" && tag.trim())))
       );
@@ -178,6 +184,14 @@
       if (ability.healingEffect?.selectTarget === true &&
         (typeof healingTargetId !== "string" || !CHARACTERS.some((player) => player.id === healingTargetId))) {
         notify("Choose one valid party member to receive Life Bolt.");
+        return false;
+      }
+      const statEffectTargetId = ability.selectStatEffectTarget === true
+        ? suppliedValues.statEffectTarget
+        : null;
+      if (ability.selectStatEffectTarget === true &&
+        (typeof statEffectTargetId !== "string" || !CHARACTERS.some((player) => player.id === statEffectTargetId))) {
+        notify(`Choose a valid recipient for ${ability.name}.`);
         return false;
       }
       const invalidInput = (ability.inputFields || []).find((field) =>
@@ -288,7 +302,13 @@
         const targetProgress = state.characters[targetId];
         targetProgress.shields ??= [];
         targetProgress.shields = targetProgress.shields.filter((entry) => entry.abilityId !== configuredAbility.id);
-        targetProgress.shields.push({ id: `shield-${character.id}-${configuredAbility.id}`, abilityId: configuredAbility.id, name: ability.name, targetCharacterId: targetId });
+        targetProgress.shields.push({
+          id: `shield-${character.id}-${configuredAbility.id}`,
+          abilityId: configuredAbility.id,
+          name: ability.name,
+          targetCharacterId: targetId,
+          ...(ability.shieldDuration !== undefined ? { remainingTurns: ability.shieldDuration } : {})
+        });
         for (const item of manaOverTimeItems) {
           const effect = item.manaOverTime;
           targetProgress.manaOverTime ??= [];
@@ -444,7 +464,10 @@
         deactivateToggleAbilitiesForExhaustedCharacter(characterById(characterId))
       ))];
       for (const effect of toggleable ? [] : ability.statEffects || []) {
-        for (const targetCharacterId of statEffectTargets(effect, character)) {
+        const targetEffect = ability.selectStatEffectTarget
+          ? { ...effect, target: "selected", characterIds: [statEffectTargetId] }
+          : effect;
+        for (const targetCharacterId of statEffectTargets(targetEffect, character)) {
           state.activeStatEffects.push({
             id: `${state.turn}:${character.id}:${ability.id}:${effect.id}:${targetCharacterId}`,
             sourceCharacterId: character.id,
@@ -489,6 +512,24 @@
       return true;
     }
 
+    function applyAbilityAffliction(abilityId, effectId) {
+      const character = getSelectedCharacter();
+      const ability = allCharacterAbilities(character).find((entry) => entry.id === abilityId);
+      const effect = ability?.manualAfflictionButtons?.find((entry) => entry.id === effectId);
+      if (!ability || !effect) return;
+      if (!isValidAfflictionEffect(effect) || effect.target !== "self") {
+        console.error(`Invalid manual affliction button configured for ${character.name}'s ${ability.name}.`, effect);
+        notify(`${ability.name} has an invalid affliction button configuration. Check the code.`);
+        return;
+      }
+
+      const stacks = effect.stacks || 1;
+      applyConfiguredAfflictionEffect(character, ability, effect, character.id, stacks);
+      saveCampaign();
+      render();
+      notify(`${AFFLICTION_GLOSSARY[effect.afflictionId].name} applied to ${character.name}.`);
+    }
+
     function toggleAbility(abilityId) {
       const character = getSelectedCharacter();
       const configuredAbility = allCharacterAbilities(character).find((entry) => entry.id === abilityId);
@@ -531,6 +572,20 @@
           return `
             <fieldset class="ability-cost-input">
               <legend>Choose one party member to heal</legend>
+              <div class="ability-cost-inputs">${options}</div>
+            </fieldset>
+          `;
+        }
+        if (field === "statEffectTarget") {
+          const options = CHARACTERS.map((player) => `
+            <label class="ability-cost-input">
+              <span>${escapeHtml(player.name)}${player.id === getSelectedCharacter().id ? " (self)" : " (ally)"}</span>
+              <input type="radio" name="statEffectTarget" value="${escapeHtml(player.id)}" required>
+            </label>
+          `).join("");
+          return `
+            <fieldset class="ability-cost-input">
+              <legend>Choose who receives ${escapeHtml(abilityName)}</legend>
               <div class="ability-cost-inputs">${options}</div>
             </fieldset>
           `;
@@ -628,7 +683,9 @@
 
     function statEffectTargets(effect, sourceCharacter) {
       if (effect.target === "self") return [sourceCharacter.id];
-      if (effect.target === "others") return CHARACTERS.filter((character) => character.id !== sourceCharacter.id).map((character) => character.id);
+      if (["others", "allies"].includes(effect.target)) {
+        return CHARACTERS.filter((character) => character.id !== sourceCharacter.id).map((character) => character.id);
+      }
       if (effect.target === "party") return CHARACTERS.map((character) => character.id);
       if (effect.target === "selected" && Array.isArray(effect.characterIds)) {
         const selectedIds = new Set(effect.characterIds);

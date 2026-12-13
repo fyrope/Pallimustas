@@ -208,7 +208,7 @@
             typeof effect.bonus !== "string" ||
             !Number.isInteger(effect.duration) ||
             effect.duration < 1 ||
-            !statEffectTargets(effect, sourceCharacter).includes(targetCharacter.id) ||
+            (!ability.selectStatEffectTarget && !statEffectTargets(effect, sourceCharacter).includes(targetCharacter.id)) ||
             !Number.isInteger(activeEffect.remainingTurns) ||
             activeEffect.remainingTurns < 1 ||
             activeEffect.remainingTurns > effect.duration
@@ -315,11 +315,28 @@
           if (match) initial.summonSequence = Math.max(initial.summonSequence, Number(match[1]));
         }
         progress.burningOrbs = Array.isArray(saved.burningOrbs) ? saved.burningOrbs.filter((entry) => entry && typeof entry.id === "string").slice(0, 3).map((entry) => ({ id: entry.id, usedThisTurn: entry.usedThisTurn === true })) : [];
-        progress.shields = Array.isArray(saved.shields) ? saved.shields.filter((entry) =>
-          entry && typeof entry.id === "string" && typeof entry.name === "string" &&
-          CHARACTERS.some((source) => allCharacterAbilities(source).some((ability) => ability.id === entry.abilityId && ability.shieldTarget)) &&
-          CHARACTERS.some((target) => target.id === entry.targetCharacterId)
-        ).map((entry) => ({ id: entry.id, abilityId: entry.abilityId, name: entry.name.slice(0, 100), targetCharacterId: entry.targetCharacterId })) : [];
+        progress.shields = Array.isArray(saved.shields) ? saved.shields.flatMap((entry) => {
+          const ability = CHARACTERS.flatMap(allCharacterAbilities)
+            .find((configuredAbility) => configuredAbility.id === entry?.abilityId && configuredAbility.shieldTarget);
+          if (
+            !entry || typeof entry.id !== "string" || typeof entry.name !== "string" ||
+            !ability || !CHARACTERS.some((target) => target.id === entry.targetCharacterId)
+          ) return [];
+          const remainingTurns = ability.shieldDuration === undefined
+            ? undefined
+            : Number.isSafeInteger(entry.remainingTurns)
+              ? entry.remainingTurns
+              : ability.shieldDuration;
+          if (remainingTurns !== undefined &&
+            (!Number.isSafeInteger(remainingTurns) || remainingTurns < 1 || remainingTurns > ability.shieldDuration)) return [];
+          return [{
+            id: entry.id,
+            abilityId: entry.abilityId,
+            name: entry.name.slice(0, 100),
+            targetCharacterId: entry.targetCharacterId,
+            ...(remainingTurns !== undefined ? { remainingTurns } : {})
+          }];
+        }) : [];
         progress.healingOverTime = Array.isArray(saved.healingOverTime) ? saved.healingOverTime.flatMap((entry) => {
           const sourceCharacter = characterById(entry?.sourceCharacterId);
           const sourceAbility = sourceCharacter && allCharacterAbilities(sourceCharacter)
@@ -924,6 +941,15 @@ function attackWithBurningOrb(orbId) {
         return;
       }
 
+      const abilityAfflictionButton = target.closest("[data-ability-affliction]");
+      if (abilityAfflictionButton) {
+        applyAbilityAffliction(
+          abilityAfflictionButton.dataset.abilityAffliction,
+          abilityAfflictionButton.dataset.afflictionEffect
+        );
+        return;
+      }
+
       const abilityAttack = target.closest("[data-ability-attack]");
       if (abilityAttack) {
         attackWithAbility(abilityAttack.dataset.abilityAttack, abilityAttack.dataset.abilityAttackId);
@@ -1067,7 +1093,7 @@ function attackWithBurningOrb(orbId) {
       }
 
       for (const [field, value] of Object.entries(values)) {
-        if (!field.startsWith("targetPlayers:") && field !== "healingTarget") {
+        if (!field.startsWith("targetPlayers:") && field !== "healingTarget" && field !== "statEffectTarget") {
           values[field] = Number(value);
         }
       }

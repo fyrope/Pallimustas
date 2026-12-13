@@ -148,9 +148,14 @@
         const stats = Array.isArray(attack.stats) ? attack.stats.map(statDisplayName).join(" + ") : "Invalid stats";
         return `<button class="button subtle" title="${escapeHtml(stats)}" data-ability-attack="${escapeHtml(ability.id)}" data-ability-attack-id="${escapeHtml(attack.id)}" ${validConfiguration ? "" : "disabled"}>${escapeHtml(attack.name)}</button>`;
       }).join("");
+      const manualAfflictionButtons = (selectedAbility.manualAfflictionButtons || []).map((effect) => {
+        const affliction = AFFLICTION_GLOSSARY[effect.afflictionId];
+        if (!affliction) return "";
+        return `<button class="button subtle" data-ability-affliction="${escapeHtml(ability.id)}" data-affliction-effect="${escapeHtml(effect.id)}">Add ${escapeHtml(affliction.name)}</button>`;
+      }).join("");
       return `<div class="ability-row">
         <div>${variantControl}<div class="ability-name">${escapeHtml(ability.name)}</div>${renderAbilityDescription(selectedAbility)}<div class="ability-costs">${costs}</div><div class="ability-tags">${tags}</div>${crystalControls}${orbControls}${shieldTargetControl}${darknessControl}${shieldRemoveControls}${fasterThanLightCounter}</div>
-        <div class="ability-action">${attackButtons}${passive ? '<span class="passive-label">PASSIVE</span>' : `${abilityButton}${reason ? `<span class="disabled-reason">${reason}</span>` : ""}`}</div>
+        <div class="ability-action">${attackButtons}${manualAfflictionButtons}${passive ? '<span class="passive-label">PASSIVE</span>' : `${abilityButton}${reason ? `<span class="disabled-reason">${reason}</span>` : ""}`}</div>
       </div>`;
     }
 
@@ -234,6 +239,7 @@
           .filter((effect) => effect.selectPlayers === true)
           .map((effect) => `targetPlayers:${effect.id}`),
         ...(ability.healingEffect?.selectTarget === true ? ["healingTarget"] : []),
+        ...(ability.selectStatEffectTarget === true ? ["statEffectTarget"] : []),
         ...(abilityHasAnyTag(ability, ["Summon", "Familiar"]) ? ["summonMaxHealth"] : [])
       ];
     }

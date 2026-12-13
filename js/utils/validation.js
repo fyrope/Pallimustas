@@ -61,7 +61,7 @@
         effect &&
         typeof effect.id === "string" && effect.id.trim() &&
         Object.hasOwn(AFFLICTION_GLOSSARY, effect.afflictionId) &&
-        (["self", "others", "party", "tagged", "self-and-tagged"].includes(effect.target) ||(effect.target === "selected" && effect.selectPlayers === true)) &&
+        (["self", "others", "allies", "party", "tagged", "self-and-tagged"].includes(effect.target) ||(effect.target === "selected" && effect.selectPlayers === true)) &&
       (effect.selectPlayers === undefined || typeof effect.selectPlayers === "boolean") &&
       (effect.selectPlayers !== true || effect.target === "selected") &&
         (effect.target !== "selected" || effect.selectPlayers === true) &&
@@ -141,7 +141,7 @@
         (isToggleable
           ? effect.duration === undefined || (Number.isInteger(effect.duration) && effect.duration > 0)
           : Number.isInteger(effect.duration) && effect.duration > 0) &&
-        ["self", "others", "party", "tagged", "self-and-tagged"].includes(effect.target) &&
+        ["self", "others", "allies", "party", "tagged", "self-and-tagged"].includes(effect.target) &&
         (!["tagged", "self-and-tagged"].includes(effect.target) ||
           (Array.isArray(effect.tags) && effect.tags.length > 0 && effect.tags.every((tag) => typeof tag === "string" && tag.trim())))
       );
