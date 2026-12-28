@@ -31,7 +31,9 @@ function stopNotebookHeartbeat() {
 
 async function releaseCharacterNotebookLock() {
   stopNotebookHeartbeat();
-  if (!notebookSdk || !notebookLockRef || !notebookUid) return;
+  const lockRef = notebookLockRef;
+  const uid = notebookUid;
+  if (!notebookSdk || !lockRef || !uid) return;
   try {
     await notebookSdk.runTransaction(notebookLockRef, (current) => {
       if (!current || current.uid !== notebookUid) return;
