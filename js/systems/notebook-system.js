@@ -57,6 +57,7 @@ function initializeCharacterNotebooks(databaseSdk, database, uid, canEdit) {
       if (typeof offset === "number" && Number.isFinite(offset)) {
         notebookServerTimeOffset = offset;
         finish(true);
+        if (!notebookEditing && state?.view === "sheet" && state.selectedId === notebookCharacterId) render();
       }
     }, (error) => {
       console.error("Could not read Firebase server time offset:", error);
@@ -197,14 +198,14 @@ async function beginCharacterNotebookEdit(noteId = null) {
     notify("The notebook is still connecting. Try again in a moment.");
     return;
   }
-  if (notebookIsLockedByAnother()) {
-    notify("Someone else is currently editing this notebook.");
-    return;
-  }
   try {
     const hasServerTime = await notebookServerTimeOffsetReady;
     if (!hasServerTime) {
       notify("Could not verify Firebase server time. Check your connection and try again.");
+      return;
+    }
+    if (notebookIsLockedByAnother()) {
+      notify("Someone else is currently editing this notebook.");
       return;
     }
     const result = await notebookSdk.runTransaction(notebookLockRef, (current) => {
