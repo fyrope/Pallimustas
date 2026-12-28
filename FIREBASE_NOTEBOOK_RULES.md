@@ -1,41 +1,24 @@
 # Firebase rules for character notebooks
 
-The notebook feature stores shared notes separately from campaign progress:
+All visitors can read each character's shared notebook. Only approved editors (a UID whose `authorizedUsers/{uid}` value is exactly `"editor"`) can acquire the editing lock or create, edit, and delete notes. The existing one-editor-at-a-time lock still applies independently to each character.
 
-`characterNotebooks/{characterId}/notes` — notes for that character.
-`characterNotebooks/{characterId}/lock` — the current short-lived editing lease.
+## Firebase setup
 
-All visitors already sign in anonymously through Firebase Authentication. These rules let any signed-in visitor read notes, but only the visitor holding the current, unexpired lock can create, edit, or delete notes.
+The complete ruleset is in `FIREBASE_NOTEBOOK_RULES.json`. It preserves public campaign reads and approved-editor campaign writes and now applies the same approved-editor requirement to notebook writes.
 
-## Add this inside the existing Realtime Database `rules` object
+If you have already published the previous PR's rules, you do not need to replace the whole ruleset. In Firebase Console → Realtime Database → Rules, update only the existing `characterNotebooks` block. Keep all existing read rules and note validation. Add this condition to BOTH the `lock` `.write` rule and the `notes` `.write` rule:
 
-Do not replace your existing campaign or `authorizedUsers` rules. Merge this `characterNotebooks` child into the existing root `rules` object:
-
-```json
-"characterNotebooks": {
-  "$characterId": {
-    ".read": "auth != null",
-    "lock": {
-      ".read": "auth != null",
-      ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && data.child('expiresAt').val() <= now && newData.child('uid').val() === auth.uid) || (data.child('uid').val() === auth.uid && (!newData.exists() || (newData.child('uid').val() === auth.uid && newData.child('expiresAt').val() > now && newData.child('expiresAt').val() <= now + 60000))))",
-      ".validate": "!newData.exists() || (newData.hasChildren(['uid', 'expiresAt', 'updatedAt']) && newData.child('uid').isString() && newData.child('uid').val() === auth.uid && newData.child('expiresAt').isNumber() && newData.child('updatedAt').isNumber())"
-    },
-    "notes": {
-      ".read": "auth != null",
-      ".write": "auth != null && root.child('characterNotebooks').child($characterId).child('lock').child('uid').val() === auth.uid && root.child('characterNotebooks').child($characterId).child('lock').child('expiresAt').val() > now",
-      "$noteId": {
-        ".validate": "newData.hasChildren(['title', 'body', 'updatedAt']) && newData.child('title').isString() && newData.child('title').val().length > 0 && newData.child('title').val().length <= 100 && newData.child('body').isString() && newData.child('body').val().length > 0 && newData.child('body').val().length <= 20000 && newData.child('updatedAt').isNumber()"
-      }
-    }
-  }
-}
+```
+root.child('authorizedUsers').child(auth.uid).val() === 'editor'
 ```
 
-## Important
+For the `notes` write rule, keep the existing requirement that the UID owns the current, unexpired lock. For the `lock` write rule, keep the existing ownership and expiry checks. Do not change the root-level rules, `authorizedUsers`, or `campaigns` rules. Publish the updated rules after reviewing them.
 
-- Keep your existing root-level `.read` and `.write` restrictions. Do not add broad permissions at the root.
-- Keep the existing public campaign read and approved-editor campaign write rules unchanged.
-- Publish the merged rules in Firebase Console → Realtime Database → Rules.
-- The app uses anonymous authentication, so Anonymous Authentication must remain enabled.
-- A lock lasts 45 seconds and is renewed every 15 seconds while the editor is active. If a browser closes or loses connection, the lock expires and another player can edit.
-- This is a cooperative editing lock, not a trusted identity system: any visitor who can access the public campaign can also read and edit its notebooks, one at a time.
+The UI also hides notebook editing controls from viewers, but Firebase rules are the security boundary: viewers cannot write even if they bypass the UI.
+
+## Lock behaviour
+
+- A lock lasts 45 seconds and is renewed every 15 seconds while an approved editor is editing.
+- If a browser closes or loses connection, the lock expires and another approved editor can take over.
+- Viewers can continue reading notes while an editor holds the lock.
+- Anonymous Authentication must remain enabled.
