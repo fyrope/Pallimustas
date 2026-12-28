@@ -1,13 +1,3 @@
-# Firebase Realtime Database rules for Pallimustas
-#
-# This is a complete ruleset matching the public-viewer / approved-editor model.
-# It preserves public campaign viewing, approved campaign editing, and adds
-# shared per-character notebooks with one active editor per character.
-#
-# Paste into Firebase Console > Realtime Database > Rules, then Publish.
-# Ensure Anonymous Authentication is enabled and the campaign owner's UID is
-# present under /authorizedUsers with the value "editor" before publishing.
-
 {
   "rules": {
     ".read": false,
