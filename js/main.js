@@ -554,7 +554,7 @@
         currentDeviceUid = auth.currentUser?.uid || null;
         const ownRoleRef = databaseSdk.ref(database, `authorizedUsers/${currentDeviceUid || "__missing_uid__"}`);
         const roleSnapshot = await databaseSdk.get(ownRoleRef);
-        initializeCharacterNotebooks(databaseSdk, database, currentDeviceUid);
+        initializeCharacterNotebooks(databaseSdk, database, currentDeviceUid, roleSnapshot.val() === "editor");
         isViewer = roleSnapshot.val() !== "editor";
         document.querySelector(".app-shell")?.classList.toggle("viewer-mode", isViewer);
         const viewerBanner = document.getElementById("viewer-banner");
