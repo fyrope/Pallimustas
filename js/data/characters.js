@@ -72,7 +72,7 @@
         id: "Jamez", name: "Bob Smith", race: "Smoulder", magicspecialty: "Astral",
         rank: "Bronze", initials: "BS", color: "#d4cece", avatarBg: "#454340",
         resources: { health: 50, mana: 300, stamina: 300 },
-        stats: { manaRecovery: 12, staminaRecovery: 64, physicalAttack: "2D8-2", damageResistance: "2D8", magic: "3D8+2.01", magicResistance: "3D8", speed: 32, reflexes: 5 },
+        stats: { manaRecovery: 12, staminaRecovery: 64, physicalAttack: "2D8-2", damageResistance: "2D8", magic: "3D8+3.01", magicResistance: "3D8", speed: 32, reflexes: 5 },
         essences: ["Magic", "Mirror", "Flesh", "Doppelganger"],
         abilities: [
           { id: "bob-teleport", name: "Teleport", category: "Magic", summary: "Teleport to a point within sight.", description: "Teleports the user to a point within sight, with a maximum limit of 100 km, and You can also teleport essence users of Bronze rank and below with you for a cost of +5 per person; Iron rankers and below don\'t have a mana cost to teleport", mana: 40, stamina: 0, cooldown: 10, tags: ["Special Ability", "Magic", "Teleport"] },
@@ -184,7 +184,7 @@
         id: "Pat", name: "Nero Everett", race: "Leonid", magicspecialty: "Improv",
         rank: "Bronze", initials: "NE", color: "#b1bdc8", avatarBg: "#283039",
         resources: { health: 76, mana: 200, stamina: 400 },
-        stats: { manaRecovery: 12, staminaRecovery: 102, physicalAttack: "2D8", damageResistance: "2D8", magic: "2D8", magicResistance: "1D8", speed: 51, reflexes: 6 },
+        stats: { manaRecovery: 12, staminaRecovery: 102, physicalAttack: "2D8", damageResistance: "2D8+2", magic: "2D8", magicResistance: "1D8", speed: 51, reflexes: 6 },
         tags: ["unlocked-potential"],
         essences: ["Bat", "Balance", "Cage", "Vessel"],
         abilities: [
@@ -269,6 +269,9 @@
           { id: "nero-plant-essence", name: "Plant Essence", description: "An essence that gives 1 active ability and 4 inactive abilities related to plants. Only usable if an eligible race has less than 4 essences. This one used to belong to Hamish but he's dead now so it belongs to Nero."},
           { id: "nero-adept-essence", name: "Adept Essence", description: "An essence that gives 1 active ability and 4 inactive abilities related to proficiency. Only usable if an eligible race has less than 4 essences"},
           { id: "nero-mud-awakening-stone", name: "Mud Awakening Stone", description: "An awakening stone that activates an inactive ability related to mud. Only usable if an eligible race has less than 20 awakened abilities."},
+          { id: "nero-smut", name: "30 Smut Books", description: "30 Smut books including Fifty shades of grey, Heated Rivalry, Gloves Off and light's Out."},
+          { id: "nero-rugs", name: "A few rugs", description: "Some rugs you stole from the builder's minions."},
+          { id: "nero-dismantled-chairs-and-beds", name: "Dismantled Chairs and Beds", description: "A bunch of chairs and beds that you stole from the builder's minions and dismantled."},
           { id: "nero-money", name: "Money", description: "199 Gold spirit coints and 164 silver spirit coints, these can be eaten to temporarily increase power levels for one turn but has debilitating effects on next turn. 5 bronze spirit coints, this can increase the power level of an iron ranker or below but satiates bronze rankers magic levels. 1 Lesser spirit coin." },
           { id: "spell-lance-of-the-magister", name: "Spell Lance of the Magister", description: "The staff of an ancient sorcerer, this weapon primes enemies for a potent magical assault. Basic attack: Focused Disruptive force bolt (extra 1d8 magic) inflicts [Spell Impotence] and [Mana Siphon]. Basic attack: Disruptive force beam. Consumes 1/s mana; sustaining the beam on the target periodically inflicts [Spell Impotence] and [Mana Siphon]. Effect: Increases mana consumption when casting a spell to increase the effect. The effect is further increased if wielding both Spell Lance of the Magister and Magister's Tithe. Instances of [Spell Impotence] are inflicted at a faster rate" },
           { id: "magisters-tithe", name: "Magister's Tithe", description: "The tithe of an ancient sorcerer, used to sustain combat effectiveness. Basic attack: Disruptive force beam (extra 1D8), Inflicts [Mana Siphon] and [Spell Impotence]. Basic attack: Mana-draining beam; this effect is increased if you are wielding both Spell Lance of the Magister and Magister's Tithe."},
@@ -486,7 +489,7 @@
         id: "Hamish", name: "Gertrude Smith", race: "Celestine", magicspecialty: "Astral",
         rank: "Bronze", initials: "GS", color: "#55dc6e", avatarBg: "#1a6120",
         resources: { health: 59, mana: 500, stamina: 500 },
-        stats: { manaRecovery: 12, staminaRecovery: 64, physicalAttack: "2D8", damageResistance: "2D8", magic: "2D8", magicResistance: "2D8", speed: 32, reflexes: 4 },
+        stats: { manaRecovery: 12, staminaRecovery: 64, physicalAttack: "2D8", damageResistance: "2D8", magic: "2D8", magicResistance: "2D8", speed: 32, reflexes: 5 },
         essences: ["Wind", "Balance", "Potent", "Dimension"],
         abilities: [
           { id: "gertrude-absorb-energy", name: "Absorb Energy", category: "Wind", summary: "Drain energy to get mana that caps at your maximum", description: "You can drain kinetic, heat and potential energy from objects and creatures within 2 spaces, this bestows you with mana equal to 1D20 multiplied by 10 but cannot go above your maximum.", mana: 0, stamina: 0, cooldown: 0, tags: ["Special Ability", "Drain"] },
@@ -600,14 +603,14 @@
           ] },
           { id: "gertrude-mana-integrity", name: "Mana Integrity", summary: "Reduces mana upkeep by 3 per turn", description: "Reduces your ongoing mana upkeep costs by 3 mana per 6-second turn. This does not reduce activation costs.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"], costEffects: [{ id: "amarynth-mana-integrity-upkeep", mana: 5, target: "self", upkeepOnly: true }] },
           { id: "gertrude-celestial-bounty", name: "Celestial Bounty", summary: "Increased mana recovery", description: "Increases mana recovery by +6.", cooldown: 0, duration: 0, tags: ["Racial Gift", "passive"], statEffects: [{ id: "celetial-mana-recovery", stat: "manaRecovery", bonus: "+6", target: "self" } ] },
-          { id: "gertrude-celestial-swiftness", name: "Celestial Swiftness", summary: "Speed is increased", description: "Your speed is increased by 16 spaces.", cooldown: 0, duration: 0, tags: ["Racial Gift", "Movement", "passive"]},
+          { id: "gertrude-celestial-swiftness", name: "Celestial Swiftness", summary: "Speed is increased", description: "Your speed is increased by 16 spaces.", cooldown: 0, duration: 0, tags: ["Racial Gift", "Movement", "passive"]}
         ]
       },
       {
         id: "Izaak", name: "Iron Man", race: "Human", magicspecialty: "Ritual",
         rank: "Bronze", initials: "IM", color: "#ccdc55", avatarBg: "#54611a",
         resources: { health: 74, mana: 300, stamina: 300 },
-        stats: { manaRecovery: 12, staminaRecovery: 64, physicalAttack: "2D8", damageResistance: "2D8+2", magic: "2D8+2", magicResistance: "2D8+2", speed: 32, reflexes: 4 },
+        stats: { manaRecovery: 12, staminaRecovery: 64, physicalAttack: "2D8", damageResistance: "2D8+2", magic: "2D8+2", magicResistance: "2D8+2", speed: 32, reflexes: 5 },
         essences: ["Earth", "Magic", "Shield", "Fortress"],
         abilities: [
           { id: "man-obsidian-wall", name: "Obsidian Wall", category: "Earth", summary: "You summon an obsidian wall that when broken, releases controllable shards", description: "You may summon an obsidian wall that is Ax2xB as a bonus action where the mana cost is equal to A+B multiplied by 5. You can make specific parts or the entire wall self destruct and when it is destroyed by any method, it releases obsidian shards that can be steered in one direction by you.", mana: "XX", stamina: 0, cooldown: 10, tags: ["Special Ability", "Conjuration", "Earth", "Elemental"] },
