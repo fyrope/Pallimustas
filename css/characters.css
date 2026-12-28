@@ -191,7 +191,7 @@
 .notebook-editor textarea { min-height: 150px; resize: vertical; }
 .notebook-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .notebook-sync-status { margin-top: 11px; }
-.viewer-mode .page .notebook-panel button[data-notebook-action] { pointer-events: auto; opacity: 1; cursor: pointer; }
+.viewer-mode .page .notebook-panel button[data-notebook-action], .viewer-mode .page .notebook-panel button[type=\"submit\"] { pointer-events: auto; opacity: 1; cursor: pointer; }
 .viewer-mode .page .notebook-panel input, .viewer-mode .page .notebook-panel textarea { cursor: text; opacity: 1; }
 @media (max-width: 650px) {
   .notebook-panel { padding: 13px; }
