@@ -43,8 +43,8 @@ async function releaseCharacterNotebookLock() {
   const uid = notebookUid;
   if (!notebookSdk || !lockRef || !uid) return;
   try {
-    await notebookSdk.runTransaction(notebookLockRef, (current) => {
-      if (!current || current.uid !== notebookUid) return;
+    await notebookSdk.runTransaction(lockRef, (current) => {
+      if (!current || current.uid !== uid) return;
       return null;
     });
   } catch (error) {
@@ -252,7 +252,7 @@ async function handleCharacterNotebookAction(action, noteId = null) {
     render();
     return;
   }
-  if (action === "delete" && notebookEditing && notebookEditingNoteId) {
+  if (action === "delete" && notebookEditing && !notebookLockLost && notebookEditingNoteId) {
     const nextNotes = { ...(notebookNotes || {}) };
     delete nextNotes[notebookEditingNoteId];
     try {
