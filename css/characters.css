@@ -172,3 +172,29 @@
   .aside-panel .initiative-player .next-name { overflow-wrap: anywhere; }
   .aside-panel .initiative-score input { min-width: 0; }
 }
+
+
+/* Shared character notebook */
+.notebook-panel { margin-top: 16px; padding: 17px; }
+.notebook-heading { align-items: center; }
+.notebook-lock-status { margin: 0 0 12px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.notebook-lock-status.is-locked { color: #d8aa67; }
+.notebook-entries { display: grid; gap: 10px; }
+.notebook-entry { padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: #171a19; }
+.notebook-entry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.notebook-entry-head h3 { margin: 0; color: var(--text); font-family: Georgia, "Times New Roman", serif; font-size: 15px; font-weight: 500; }
+.notebook-entry-head span { color: var(--faint); font-size: 9px; text-align: right; }
+.notebook-entry p { margin: 9px 0; color: #c9cec6; font-size: 11px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notebook-editor { display: grid; gap: 11px; padding: 13px; margin: 12px 0; border: 1px solid #66543a; border-radius: 9px; background: #201e19; }
+.notebook-editor label { display: grid; gap: 6px; color: var(--muted); font-size: 10px; }
+.notebook-editor input, .notebook-editor textarea { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--line-bright); border-radius: 7px; background: #111514; color: var(--text); font: inherit; font-size: 12px; line-height: 1.5; }
+.notebook-editor textarea { min-height: 150px; resize: vertical; }
+.notebook-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.notebook-sync-status { margin-top: 11px; }
+.viewer-mode .page .notebook-panel button[data-notebook-action] { pointer-events: auto; opacity: 1; cursor: pointer; }
+.viewer-mode .page .notebook-panel input, .viewer-mode .page .notebook-panel textarea { cursor: text; opacity: 1; }
+@media (max-width: 650px) {
+  .notebook-panel { padding: 13px; }
+  .notebook-entry-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .notebook-actions .button { flex: 1 1 auto; }
+}
