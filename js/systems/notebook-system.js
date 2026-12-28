@@ -18,6 +18,14 @@ let notebookStatus = "Connecting to notebook storage…";
 const NOTEBOOK_LOCK_TTL_MS = 45000;
 const NOTEBOOK_HEARTBEAT_MS = 15000;
 
+// Expired leases become editable without requiring a page refresh.
+setInterval(() => {
+  if (notebookLock && notebookLock.expiresAt <= Date.now()) {
+    notebookLock = null;
+    if (!notebookEditing && state?.view === "sheet" && state.selectedId === notebookCharacterId) render();
+  }
+}, 5000);
+
 function initializeCharacterNotebooks(databaseSdk, database, uid) {
   notebookSdk = databaseSdk;
   notebookDatabase = database;
