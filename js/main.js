@@ -825,7 +825,7 @@ function attackWithBurningOrb(orbId) {
     }
 
     async function copyDeviceApprovalRequest() {
-      const uid = document.getElementById("device-uid-value")?.textContent || "";
+      const uid = document.getElementById("device-uid-value")?.textContent || document.querySelector("[data-viewer-uid]")?.textContent || "";
       const feedback = document.getElementById("device-approval-feedback");
       try {
         await navigator.clipboard.writeText(uid);
