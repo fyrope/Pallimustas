@@ -178,11 +178,7 @@ async function beginCharacterNotebookEdit(noteId = null) {
     notebookLockLost = false;
     notebookEditingNoteId = noteId;
     notebookStatus = "Editing · changes are saved when you press Save note";
-    try {
-      await notebookSdk.onDisconnect(notebookLockRef).remove();
-    } catch (error) {
-      console.warn("Notebook disconnect cleanup could not be registered; the lock still expires automatically.", error);
-    }
+    // The lease expires automatically if this browser disconnects unexpectedly.
     stopNotebookHeartbeat();
     notebookHeartbeat = setInterval(async () => {
       try {
