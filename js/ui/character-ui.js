@@ -312,7 +312,8 @@
         ${renderEquipment(character)}
         ${renderCharacterCollection(character, "titles", "Titles")}
         ${renderCharacterCollection(character, "inventory", "Inventory")}
-        ${renderSummons(character)}`;
+        ${renderSummons(character)}
+        ${renderCharacterNotebook(character)}`;
     }
 
     function turnBanner() {
