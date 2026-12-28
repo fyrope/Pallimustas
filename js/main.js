@@ -502,6 +502,8 @@
     let remoteCampaignRef = null;
     let remoteSet = null;
     let deviceAccessDenied = false;
+    let isViewer = true;
+    let currentDeviceUid = null;
     let applyingRemoteState = false;
     let remoteWriteQueue = Promise.resolve();
 
@@ -549,15 +551,26 @@
         const auth = authSdk.getAuth(app);
         await authSdk.signInAnonymously(auth);
         const database = databaseSdk.getDatabase(app);
+        currentDeviceUid = auth.currentUser?.uid || null;
+        const ownRoleRef = databaseSdk.ref(database, `authorizedUsers/${currentDeviceUid || "__missing_uid__"}`);
+        const roleSnapshot = await databaseSdk.get(ownRoleRef);
+        isViewer = roleSnapshot.val() !== "editor";
+        document.querySelector(".app-shell")?.classList.toggle("viewer-mode", isViewer);
+        const viewerBanner = document.getElementById("viewer-banner");
+        if (viewerBanner) {
+          viewerBanner.hidden = !isViewer;
+          viewerBanner.querySelector("[data-viewer-uid]").textContent = currentDeviceUid || "Unavailable";
+        }
         remoteCampaignRef = databaseSdk.ref(database, FIREBASE_CAMPAIGN_PATH);
-        remoteSet = databaseSdk.set;
-        setSyncStatus("Connecting");
+        remoteSet = isViewer ? null : databaseSdk.set;
+        setSyncStatus(isViewer ? "Viewer mode · read only" : "Connecting");
         databaseSdk.onValue(remoteCampaignRef, (snapshot) => {
           deviceAccessDenied = false;
           document.querySelector(".app-shell")?.removeAttribute("inert");
           document.getElementById("modal-root").innerHTML = "";
           if (!snapshot.exists()) {
-            queueRemoteSave();
+            if (!isViewer) queueRemoteSave();
+            setSyncStatus(isViewer ? "Viewer mode · no campaign data yet" : "Synced");
             return;
           }
           const localView = state.view;
@@ -573,7 +586,7 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           applyingRemoteState = false;
           render();
-          setSyncStatus("Synced");
+          setSyncStatus(isViewer ? "Viewer mode · read only" : "Synced");
         }, (error) => {
           console.error("Firebase campaign listener failed:", error);
           const errorText = `${error?.code || ""} ${error?.message || ""}`.toLowerCase();
@@ -861,7 +874,7 @@ function attackWithBurningOrb(orbId) {
     }
 
     function queueRemoteSave() {
-      if (!remoteCampaignRef || !remoteSet) return;
+      if (isViewer || !remoteCampaignRef || !remoteSet) return;
       const payload = sharedCampaignSnapshot();
       remoteWriteQueue = remoteWriteQueue
         .then(() => remoteSet(remoteCampaignRef, payload))
@@ -872,6 +885,36 @@ function attackWithBurningOrb(orbId) {
           notify(`${firebaseErrorMessage(error)} Local changes are still saved.`);
         });
     }
+
+    // Enforce read-only access before the normal delegated handlers receive events.
+    // Navigation and glossary access remain available to viewers; gameplay mutations do not.
+    document.addEventListener("click", (event) => {
+      if (!isViewer) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const allowed = target.closest("[data-view], [data-character], [data-open-character], [data-glossary], [data-copy-device-request], [data-refresh-device-access], [data-action='close-glossary'], [data-dismiss-modal]");
+      if (allowed) return;
+      if (target.closest(".app-shell")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+    document.addEventListener("submit", (event) => {
+      if (!isViewer) return;
+      if (event.target instanceof HTMLFormElement && event.target.closest(".app-shell")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+    document.addEventListener("change", (event) => {
+      if (!isViewer) return;
+      const target = event.target;
+      if (target instanceof Element && target.matches("[data-resource-adjustment], [data-variant-character]")) return;
+      if (target instanceof Element && target.closest(".app-shell")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
 
     // One delegated handler keeps controls working after every render.
     document.addEventListener("click", (event) => {
