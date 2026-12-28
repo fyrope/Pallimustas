@@ -7,6 +7,7 @@ let notebookNotes = {};
 let notebookLock = null;
 let notebookEditing = false;
 let notebookEditingNoteId = null;
+let notebookLockLost = false;
 let notebookHeartbeat = null;
 let notebookLockRef = null;
 let notebookNotesRef = null;
@@ -69,13 +70,12 @@ function ensureNotebookSubscription(characterId) {
     const nextOwner = notebookLock?.uid || null;
     const nextLocked = Boolean(notebookLock && notebookLock.expiresAt > Date.now());
     if (notebookEditing && nextOwner !== notebookUid) {
-      notebookEditing = false;
-      notebookEditingNoteId = null;
+      notebookLockLost = true;
       stopNotebookHeartbeat();
-      notebookStatus = "The editing lock was lost. Your unsaved text may need to be copied before continuing.";
+      notebookStatus = "The editing lock was lost. Copy your unsaved text before closing this editor.";
       notify(notebookStatus);
     }
-    if (!notebookEditing && (previousOwner !== nextOwner || previousLocked !== nextLocked)) render();
+    if (!notebookEditing && !notebookLockLost && (previousOwner !== nextOwner || previousLocked !== nextLocked)) render();
   }, (error) => {
     notebookStatus = "Notebook access is unavailable. Check the Firebase notebook rules.";
     console.error("Notebook lock listener failed:", error);
@@ -165,6 +165,7 @@ async function beginCharacterNotebookEdit(noteId = null) {
     }
     notebookLock = result.snapshot.val();
     notebookEditing = true;
+    notebookLockLost = false;
     notebookEditingNoteId = noteId;
     notebookStatus = "Editing · changes are saved when you press Save note";
     try {
@@ -200,6 +201,10 @@ async function beginCharacterNotebookEdit(noteId = null) {
 
 async function saveCharacterNotebook(form) {
   if (!notebookEditing || !notebookSdk || !notebookNotesRef) return;
+  if (notebookLockLost) {
+    notify("Your editing lock was lost. Copy your text and cancel this editor before trying again.");
+    return;
+  }
   const formData = new FormData(form);
   const title = String(formData.get("title") || "").trim();
   const body = String(formData.get("body") || "").trim();
@@ -218,6 +223,7 @@ async function saveCharacterNotebook(form) {
     await notebookSdk.set(notebookNotesRef, nextNotes);
     notebookNotes = nextNotes;
     notebookEditing = false;
+    notebookLockLost = false;
     notebookEditingNoteId = null;
     notebookStatus = "Saved";
     await releaseCharacterNotebookLock();
@@ -234,6 +240,7 @@ async function handleCharacterNotebookAction(action, noteId = null) {
   if (action === "edit") return beginCharacterNotebookEdit(noteId);
   if (action === "cancel") {
     notebookEditing = false;
+    notebookLockLost = false;
     notebookEditingNoteId = null;
     await releaseCharacterNotebookLock();
     render();
@@ -246,6 +253,7 @@ async function handleCharacterNotebookAction(action, noteId = null) {
       await notebookSdk.set(notebookNotesRef, nextNotes);
       notebookNotes = nextNotes;
       notebookEditing = false;
+      notebookLockLost = false;
       notebookEditingNoteId = null;
       await releaseCharacterNotebookLock();
       render();
