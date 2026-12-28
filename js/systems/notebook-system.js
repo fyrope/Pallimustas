@@ -2,6 +2,7 @@
 let notebookSdk = null;
 let notebookDatabase = null;
 let notebookUid = null;
+let notebookCanEdit = false;
 let notebookCharacterId = null;
 let notebookNotes = {};
 let notebookLock = null;
@@ -26,10 +27,11 @@ setInterval(() => {
   }
 }, 5000);
 
-function initializeCharacterNotebooks(databaseSdk, database, uid) {
+function initializeCharacterNotebooks(databaseSdk, database, uid, canEdit) {
   notebookSdk = databaseSdk;
   notebookDatabase = database;
   notebookUid = uid;
+  notebookCanEdit = canEdit === true;
 }
 
 function stopNotebookHeartbeat() {
@@ -132,18 +134,20 @@ function renderCharacterNotebook(character) {
     <div class="notebook-entry-head"><h3>${escapeHtml(note.title || "Untitled note")}</h3>
       <span>${note.updatedAt ? escapeHtml(new Date(note.updatedAt).toLocaleString()) : ""}</span></div>
     <p>${escapeHtml(note.body || "")}</p>
-    ${!lockedByAnother && !notebookEditing ? `<button class="button subtle" type="button" data-notebook-action="edit" data-note-id="${escapeHtml(id)}">Edit note</button>` : ""}
+    ${notebookCanEdit && !lockedByAnother && !notebookEditing ? `<button class="button subtle" type="button" data-notebook-action="edit" data-note-id="${escapeHtml(id)}">Edit note</button>` : ""}
   </article>`).join("");
 
-  const lockMessage = lockedByAnother
-    ? "Someone else is editing this notebook. You can keep reading; editing will become available when they finish."
+  const lockMessage = !notebookCanEdit
+    ? "Viewer mode · you can read this notebook, but only approved editors can make changes."
+    : lockedByAnother
+      ? "Someone else is editing this notebook. You can keep reading; editing will become available when they finish."
     : notebookEditing
       ? "You have the editing lock. Other players can read, but cannot edit until you finish."
-      : "Anyone can edit this notebook when it is not already being edited.";
+        : "Approved editors can edit this notebook when it is not already being edited.";
 
   return `<section class="panel notebook-panel" aria-label="${escapeHtml(character.name)} shared notebook">
     <div class="section-head notebook-heading"><div><div class="section-title">Notebook</div><div class="section-helper">${escapeHtml(character.name)} · shared with the campaign</div></div>
-      ${!notebookEditing && !lockedByAnother ? '<button class="button primary" type="button" data-notebook-action="new">＋ New note</button>' : ""}
+      ${notebookCanEdit && !notebookEditing && !lockedByAnother ? '<button class="button primary" type="button" data-notebook-action="new">＋ New note</button>' : ""}
     </div>
     <div class="notebook-lock-status ${lockedByAnother ? "is-locked" : ""}">${escapeHtml(lockMessage)}</div>
     ${editor}
@@ -153,6 +157,10 @@ function renderCharacterNotebook(character) {
 }
 
 async function beginCharacterNotebookEdit(noteId = null) {
+  if (!notebookCanEdit) {
+    notify("Only approved editors can change the notebook.");
+    return;
+  }
   if (!notebookSdk || !notebookLockRef || !notebookUid) {
     notify("The notebook is still connecting. Try again in a moment.");
     return;
@@ -208,7 +216,7 @@ async function beginCharacterNotebookEdit(noteId = null) {
 }
 
 async function saveCharacterNotebook(form) {
-  if (!notebookEditing || !notebookSdk || !notebookNotesRef) return;
+  if (!notebookCanEdit || !notebookEditing || !notebookSdk || !notebookNotesRef) return;
   if (notebookLockLost) {
     notify("Your editing lock was lost. Copy your text and cancel this editor before trying again.");
     return;
@@ -244,6 +252,10 @@ async function saveCharacterNotebook(form) {
 }
 
 async function handleCharacterNotebookAction(action, noteId = null) {
+  if (!notebookCanEdit) {
+    notify("Only approved editors can change the notebook.");
+    return;
+  }
   if (action === "new") return beginCharacterNotebookEdit();
   if (action === "edit") return beginCharacterNotebookEdit(noteId);
   if (action === "cancel") {
