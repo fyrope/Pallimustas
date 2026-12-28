@@ -180,19 +180,21 @@ async function beginCharacterNotebookEdit(noteId = null) {
     notebookStatus = "Editing · changes are saved when you press Save note";
     // The lease expires automatically if this browser disconnects unexpectedly.
     stopNotebookHeartbeat();
+    const activeLockRef = notebookLockRef;
+    const activeUid = notebookUid;
     notebookHeartbeat = setInterval(async () => {
       try {
-        const heartbeat = await notebookSdk.runTransaction(notebookLockRef, (current) => {
-          if (!current || current.uid !== notebookUid) return;
+        const heartbeat = await notebookSdk.runTransaction(activeLockRef, (current) => {
+          if (!current || current.uid !== activeUid) return;
           return { ...current, expiresAt: Date.now() + NOTEBOOK_LOCK_TTL_MS, updatedAt: Date.now() };
         });
-        if (!heartbeat.committed || heartbeat.snapshot.val()?.uid !== notebookUid) {
-          notebookEditing = false;
-          notebookEditingNoteId = null;
+        if (!heartbeat.committed || heartbeat.snapshot.val()?.uid !== activeUid) {
+          notebookLockLost = true;
           stopNotebookHeartbeat();
-          notebookStatus = "Your editing lock expired or was taken over. Reopen the notebook to edit.";
+          notebookStatus = "Your editing lock expired or was taken over. Copy your unsaved text before cancelling.";
           notify(notebookStatus);
-          render();
+          const status = document.querySelector(".notebook-sync-status");
+          if (status) status.textContent = notebookStatus;
         }
       } catch (error) {
         console.error("Notebook lock heartbeat failed:", error);
