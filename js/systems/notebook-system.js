@@ -14,14 +14,21 @@ let notebookLockRef = null;
 let notebookNotesRef = null;
 let notebookUnsubscribeLock = null;
 let notebookUnsubscribeNotes = null;
+let notebookUnsubscribeServerTimeOffset = null;
+let notebookServerTimeOffset = 0;
+let notebookServerTimeOffsetReady = Promise.resolve(false);
 let notebookStatus = "Connecting to notebook storage…";
 
 const NOTEBOOK_LOCK_TTL_MS = 45000;
 const NOTEBOOK_HEARTBEAT_MS = 15000;
 
+function getNotebookServerNow() {
+  return Date.now() + notebookServerTimeOffset;
+}
+
 // Expired leases become editable without requiring a page refresh.
 setInterval(() => {
-  if (notebookLock && notebookLock.expiresAt <= Date.now()) {
+  if (notebookLock && notebookLock.expiresAt <= getNotebookServerNow()) {
     notebookLock = null;
     if (!notebookEditing && state?.view === "sheet" && state.selectedId === notebookCharacterId) render();
   }
@@ -32,6 +39,30 @@ function initializeCharacterNotebooks(databaseSdk, database, uid, canEdit) {
   notebookDatabase = database;
   notebookUid = uid;
   notebookCanEdit = canEdit === true;
+
+  // Firebase rules evaluate time using the server clock. Use the same clock
+  // for lock timestamps instead of relying on each player's device clock.
+  notebookUnsubscribeServerTimeOffset?.();
+  notebookServerTimeOffset = 0;
+  notebookServerTimeOffsetReady = new Promise((resolve) => {
+    let settled = false;
+    const finish = (available) => {
+      if (settled) return;
+      settled = true;
+      resolve(available);
+    };
+    const offsetRef = notebookSdk.ref(notebookDatabase, ".info/serverTimeOffset");
+    notebookUnsubscribeServerTimeOffset = notebookSdk.onValue(offsetRef, (snapshot) => {
+      const offset = snapshot.val();
+      if (typeof offset === "number" && Number.isFinite(offset)) {
+        notebookServerTimeOffset = offset;
+        finish(true);
+      }
+    }, (error) => {
+      console.error("Could not read Firebase server time offset:", error);
+      finish(false);
+    });
+  });
 }
 
 function stopNotebookHeartbeat() {
@@ -77,10 +108,11 @@ function ensureNotebookSubscription(characterId) {
 
   notebookUnsubscribeLock = notebookSdk.onValue(notebookLockRef, (snapshot) => {
     const previousOwner = notebookLock?.uid || null;
-    const previousLocked = Boolean(notebookLock && notebookLock.expiresAt > Date.now());
+    const serverNow = getNotebookServerNow();
+    const previousLocked = Boolean(notebookLock && notebookLock.expiresAt > serverNow);
     notebookLock = snapshot.val() || null;
     const nextOwner = notebookLock?.uid || null;
-    const nextLocked = Boolean(notebookLock && notebookLock.expiresAt > Date.now());
+    const nextLocked = Boolean(notebookLock && notebookLock.expiresAt > serverNow);
     if (notebookEditing && nextOwner !== notebookUid) {
       notebookLockLost = true;
       stopNotebookHeartbeat();
@@ -106,7 +138,7 @@ function ensureNotebookSubscription(characterId) {
 }
 
 function notebookIsLockedByAnother() {
-  return Boolean(notebookLock && notebookLock.expiresAt > Date.now() && notebookLock.uid !== notebookUid);
+  return Boolean(notebookLock && notebookLock.expiresAt > getNotebookServerNow() && notebookLock.uid !== notebookUid);
 }
 
 function renderCharacterNotebook(character) {
@@ -170,9 +202,14 @@ async function beginCharacterNotebookEdit(noteId = null) {
     return;
   }
   try {
+    const hasServerTime = await notebookServerTimeOffsetReady;
+    if (!hasServerTime) {
+      notify("Could not verify Firebase server time. Check your connection and try again.");
+      return;
+    }
     const result = await notebookSdk.runTransaction(notebookLockRef, (current) => {
-      if (current && current.uid !== notebookUid && current.expiresAt > Date.now()) return;
-      const now = Date.now();
+      const now = getNotebookServerNow();
+      if (current && current.uid !== notebookUid && current.expiresAt > now) return;
       return { uid: notebookUid, expiresAt: now + NOTEBOOK_LOCK_TTL_MS, updatedAt: now };
     });
     if (!result.committed || result.snapshot.val()?.uid !== notebookUid) {
@@ -194,7 +231,8 @@ async function beginCharacterNotebookEdit(noteId = null) {
       try {
         const heartbeat = await notebookSdk.runTransaction(activeLockRef, (current) => {
           if (!current || current.uid !== activeUid) return;
-          return { ...current, expiresAt: Date.now() + NOTEBOOK_LOCK_TTL_MS, updatedAt: Date.now() };
+          const now = getNotebookServerNow();
+          return { ...current, expiresAt: now + NOTEBOOK_LOCK_TTL_MS, updatedAt: now };
         });
         if (!heartbeat.committed || heartbeat.snapshot.val()?.uid !== activeUid) {
           notebookLockLost = true;
