@@ -554,6 +554,7 @@
         currentDeviceUid = auth.currentUser?.uid || null;
         const ownRoleRef = databaseSdk.ref(database, `authorizedUsers/${currentDeviceUid || "__missing_uid__"}`);
         const roleSnapshot = await databaseSdk.get(ownRoleRef);
+        initializeCharacterNotebooks(databaseSdk, database, currentDeviceUid);
         isViewer = roleSnapshot.val() !== "editor";
         document.querySelector(".app-shell")?.classList.toggle("viewer-mode", isViewer);
         const viewerBanner = document.getElementById("viewer-banner");
@@ -892,7 +893,7 @@ function attackWithBurningOrb(orbId) {
       if (!isViewer) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
-      const allowed = target.closest("[data-view], [data-character], [data-open-character], [data-glossary], [data-copy-device-request], [data-refresh-device-access], [data-action='close-glossary'], [data-dismiss-modal]");
+      const allowed = target.closest("[data-view], [data-character], [data-open-character], [data-glossary], [data-copy-device-request], [data-refresh-device-access], [data-action='close-glossary'], [data-dismiss-modal], [data-notebook-action]");
       if (allowed) return;
       if (target.closest(".app-shell")) {
         event.preventDefault();
@@ -901,6 +902,7 @@ function attackWithBurningOrb(orbId) {
     }, true);
     document.addEventListener("submit", (event) => {
       if (!isViewer) return;
+      if (event.target instanceof HTMLFormElement && event.target.matches("[data-notebook-form]")) return;
       if (event.target instanceof HTMLFormElement && event.target.closest(".app-shell")) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -910,6 +912,7 @@ function attackWithBurningOrb(orbId) {
       if (!isViewer) return;
       const target = event.target;
       if (target instanceof Element && target.matches("[data-resource-adjustment], [data-variant-character]")) return;
+      if (target instanceof Element && target.closest('.notebook-panel')) return;
       if (target instanceof Element && target.closest(".app-shell")) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -920,6 +923,12 @@ function attackWithBurningOrb(orbId) {
     document.addEventListener("click", (event) => {
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
+
+      const notebookButton = target.closest("[data-notebook-action]");
+      if (notebookButton) {
+        handleCharacterNotebookAction(notebookButton.dataset.notebookAction, notebookButton.dataset.noteId || null);
+        return;
+      }
 
       const copyDeviceRequest = target.closest("[data-copy-device-request]");
       if (copyDeviceRequest) {
@@ -1108,6 +1117,10 @@ function attackWithBurningOrb(orbId) {
       const form = event.target;
       if (!(form instanceof HTMLFormElement)) return;
       event.preventDefault();
+      if (form.matches("[data-notebook-form]")) {
+        saveCharacterNotebook(form);
+        return;
+      }
       if (form.matches("[data-add-affliction]")) {
         const values = new FormData(form);
         const durationValue = String(values.get("duration") || "").trim();
